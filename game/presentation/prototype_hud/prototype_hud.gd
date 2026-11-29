@@ -163,10 +163,10 @@ func _apply_texts() -> void:
 
 # Key captions follow the live InputMap, so a rebinding in settings shows here on the next frame.
 func _refresh_key_labels() -> void:
-	var antidote := _action_label("antidote")
+	var antidote := action_label("antidote")
 	var weapons: Array[String] = []
 	for index in slot_keys.size():
-		weapons.append(_action_label("weapon_%d" % (index + 1)))
+		weapons.append(action_label("weapon_%d" % (index + 1)))
 	var signature := TranslationServer.get_locale() + "|" + antidote + "|" + "|".join(weapons)
 	if signature == _key_signature:
 		return
@@ -178,7 +178,7 @@ func _refresh_key_labels() -> void:
 		slot_keys[index].tooltip_text = tr("hudSelectWeapon") % weapons[index]
 
 
-static func _action_label(action: String) -> String:
+static func action_label(action: String) -> String:
 	var events := InputMap.action_get_events(action)
 	if events.is_empty():
 		return "?"
