@@ -83,6 +83,7 @@ func sync(total: int) -> void:
 
 
 func start(total: int) -> void:
+	_hidden = 0
 	_total = total
 	_target = total
 	_shown = float(total)
