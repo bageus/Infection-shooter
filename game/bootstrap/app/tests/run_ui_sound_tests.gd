@@ -31,10 +31,10 @@ func _run() -> void:
 	menu.preferences.values.volume = 0.4
 	menu.buttons[0].mouse_entered.emit()
 	_check(_count(menu, &"menu_hover") == 1, "Menu item hover creates one non-positional cue")
-	menu.buttons[1].mouse_entered.emit()
+	menu.buttons[2].mouse_entered.emit()
 	_check(_count(menu, &"menu_hover") == 1, "Disabled menu item is silent")
 	menu.preferences.values.volume = 0.0
-	menu.buttons[2].mouse_entered.emit()
+	menu.buttons[3].mouse_entered.emit()
 	_check(_count(menu, &"menu_hover") == 1, "A zero volume disables hover")
 	menu.preferences.values.volume = 0.4
 	menu.activate("settings")
