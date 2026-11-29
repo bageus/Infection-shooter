@@ -1,6 +1,6 @@
 extends RefCounted
 ## Medkits in a run (web arena and debug builds): stock is taken at the start (shop stock on web maps,
-## five free ones in debug), the HUD button next to the antidote icon (or the H key) spends one for
+## five free ones in debug), the HUD cell next to the antidote cell (or its key) spends one for
 ## +100 health. The button shows only while "active medkit use" is on in the settings. Unspent
 ## web medkits go back to the shop when the run ends.
 const SHOP := preload("res://game/bootstrap/app/web_shop.gd")
