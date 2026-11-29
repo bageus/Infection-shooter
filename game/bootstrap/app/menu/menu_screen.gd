@@ -146,7 +146,7 @@ func _build_content() -> void:
 	match screen_kind:
 		"main":
 			_add_button("new", "briefing")
-			if shop_enabled and FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
+			if FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
 				_add_button("tutorialButton", "tutorial")
 			var can_continue := not CHECKPOINT.resume_map().is_empty()
 			var disabled_continue := _add_button("continue", "continue", not can_continue)
