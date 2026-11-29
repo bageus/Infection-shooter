@@ -5,7 +5,7 @@
 
 1. Waist pinch in the Run_/Walk_ clips. The authored clips keep the torso (Spine, Spine1, Spine2) still in space while the
    pelvis swings up to 84 degrees (strafe) in one go: all of that twist sits in the single Hips->Spine joint, so the skin
-   at the belt collapses and the legs look squeezed. The pelvis now takes only TWIST_KEPT of the twist; the legs are
+   at the belt collapses and the legs look squeezed. The pelvis now takes only TWIST_KEPT (0.2 after Vadim saw the pinch on a light tap) of the twist; the legs are
    re-expressed against the new pelvis, so their world motion and the torso, arms and gun stay exactly as they were.
 2. The Uzi in the hand is UZI_SCALE of its size: the gun's scale keys (1 shown, 0 hidden) are multiplied.
 """
@@ -21,7 +21,7 @@ from scipy.spatial.transform import Rotation as R
 sys.path.insert(0, str(Path(__file__).parent))
 from rework_soldier_stances import Glb, Rig  # noqa: E402
 
-TWIST_KEPT = 0.4
+TWIST_KEPT = 0.2
 UZI_SCALE = 0.95
 LOCOMOTION = re.compile(r"^(Run|Walk)_\w+_(Pistol|Uzi|M4|AK|Shotgun|Launcher|Sniper|Minigun)$")
 
