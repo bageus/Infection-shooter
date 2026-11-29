@@ -138,6 +138,7 @@ func _load_web() -> void:
 	_web_spin("Прибавка врагов за волну", "add", 0, SPAWN_CONFIG.COUNT_MAX, 1)
 	_web_spin("Мин. врагов в волне", "min", 1, SPAWN_CONFIG.COUNT_MAX, 1)
 	_web_spin("Макс. врагов в волне", "max", 1, SPAWN_CONFIG.COUNT_MAX, 1)
+	_web_spin("Макс. врагов на уровне сразу", "alive", 1, SPAWN_CONFIG.COUNT_MAX, 1)
 	_web_spin("Рост живучести за волну, %", "health_step", 0.0, 50.0, 1.0)
 	_web_spin("Рост урона за волну, %", "damage_step", 0.0, 50.0, 1.0)
 	var unlocks: Array = web["unlocks"]
