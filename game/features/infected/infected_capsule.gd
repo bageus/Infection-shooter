@@ -252,6 +252,7 @@ func apply_player_push(direction: Vector3, strength: float) -> void:
 
 func take_projectile_damage(amount: float, hit_position: Vector3, direction: Vector3, weapon_name: String = "PISTOL") -> void:
 	_slumber.wake(self)
+	remove_meta(&"kill_credit") # a bullet takes over the credit from an earlier melee or skill hit
 	if _dead or amount <= 0.0:
 		return
 	_setup_body_parts()
@@ -285,6 +286,7 @@ func take_projectile_damage(amount: float, hit_position: Vector3, direction: Vec
 ## Explosion damage: limbs torn off fly away from the blast centre.
 func take_blast_damage(amount: float, origin: Vector3) -> void:
 	_slumber.wake(self)
+	remove_meta(&"kill_credit")
 	_last_hit_position = origin
 	_set_death_push(DEATH_FALL.blast_push(origin, global_position, amount / 155.0))
 	_reaction_point = global_position + Vector3.UP
