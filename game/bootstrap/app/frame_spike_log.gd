@@ -21,6 +21,8 @@ var _nodes := 0
 var _path := PATH
 var _rigid_bodies: Array = []
 var _rigid_at := 0
+var _particles_at := -1000000
+var _particles_text := "-"
 var _session_marked := false
 var _last_render := ""
 var _awake_last := 0
@@ -142,14 +144,14 @@ func _write(msec: float, resources: int, nodes: int, tree: SceneTree, woke: int,
 	var hidden := _culled(tree)
 	var plan := _plan_state(tree)
 	var rigid := _rigid(tree)
-	file.store_line("t=%.1fs frame=%.0fms process=%.1f physics=%.1f draw=%d objects=%d resources=%+d nodes=%+d (%d) static=%dMiB video=%dMiB enemies=%d culled=%d/%d merged=%d trim=%d/%d rigid=%d awake=%d frozen=%d monitored=%d awake_top=%s probe=%d woke=%+d phys_active=%d nav=%.1f asleep=%d chasing=%d scripts=%.1f top=%s wakes=%s player=%s rcpu=%.1f rgpu=%.1f fps=%d self=%.1f events=%s" % [
+	file.store_line("t=%.1fs frame=%.0fms process=%.1f physics=%.1f draw=%d objects=%d resources=%+d nodes=%+d (%d) static=%dMiB video=%dMiB enemies=%d culled=%d/%d merged=%d trim=%d/%d rigid=%d awake=%d frozen=%d monitored=%d awake_top=%s probe=%d woke=%+d phys_active=%d nav=%.1f asleep=%d chasing=%d scripts=%.1f top=%s wakes=%s player=%s rcpu=%.1f rgpu=%.1f fps=%d self=%.1f particles=%s events=%s" % [
 		Time.get_ticks_msec() / 1000.0, msec, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		resources - _resources, nodes - _nodes, nodes, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		(tree.get_nodes_in_group("infected_alive").size() if tree != null else 0), hidden[0], hidden[1], plan[0], plan[1], plan[2], rigid[0], rigid[1], rigid[2], rigid[3], rigid[4], probe_mode, woke,
-		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, states[0], states[1], scripts_usec / 1000.0, top, PhysicsCost.top_wakes(), at, render_cpu, render_gpu, int(Engine.get_frames_per_second()), _self_usec / 1000.0, ",".join(marks) if not marks.is_empty() else "-"])
+		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, states[0], states[1], scripts_usec / 1000.0, top, PhysicsCost.top_wakes(), at, render_cpu, render_gpu, int(Engine.get_frames_per_second()), _self_usec / 1000.0, _particles(tree), ",".join(marks) if not marks.is_empty() else "-"])
 
 
 # Living infected that are asleep (far and unaware) and that are hunting the hero: [asleep, chasing].
@@ -198,6 +200,27 @@ func _rigid(tree: SceneTree) -> Array:
 			var kind := _kind(rigid)
 			kinds[kind] = int(kinds.get(kind, 0)) + 1
 	return [bodies.size(), awake, frozen, monitored, _top(kinds)]
+
+
+# Emitting particle systems by what owns them, as "total:owner=count,..." (top 3). The walk runs at most once a second.
+func _particles(tree: SceneTree) -> String:
+	if tree == null or tree.current_scene == null:
+		return "-"
+	if Time.get_ticks_msec() - _particles_at < 1000:
+		return _particles_text
+	_particles_at = Time.get_ticks_msec()
+	var kinds := {}
+	var total := 0
+	for node in tree.current_scene.find_children("*", "GeometryInstance3D", true, false):
+		if not (node is GPUParticles3D or node is CPUParticles3D) or not node.emitting or not node.is_visible_in_tree():
+			continue
+		total += 1
+		var owner_node := node.get_parent()
+		var script: Script = owner_node.get_script() if owner_node != null else null
+		var kind := script.resource_path.get_file().get_basename() if script != null else String(node.name).rstrip("0123456789@")
+		kinds[kind] = int(kinds.get(kind, 0)) + 1
+	_particles_text = "%d:%s" % [total, _top(kinds)]
+	return _particles_text
 
 
 # Awake (simulated, not sleeping) rigid bodies now; cheap enough to run every frame while the overlay is open.
