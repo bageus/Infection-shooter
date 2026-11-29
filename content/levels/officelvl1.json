@@ -390,7 +390,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -419,7 +419,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_2.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -448,7 +448,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -477,7 +477,7 @@
 			"scale_x": 0.999999940395355,
 			"scale_y": 1.0,
 			"scale_z": 0.999999940395355,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -506,7 +506,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -535,7 +535,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -564,7 +564,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -593,7 +593,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -622,7 +622,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_2.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -651,7 +651,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_3.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -680,7 +680,7 @@
 			"scale_x": 0.999999940395355,
 			"scale_y": 1.0,
 			"scale_z": 0.999999940395355,
-			"scene": "res://models/objects/enviroments/11/11_deco_2.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -709,7 +709,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_2.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -738,7 +738,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/11/11_deco_2.glb",
+			"scene": "res://models/objects/enviroments/11/11_deco_plant.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -767,7 +767,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -796,7 +796,7 @@
 			"scale_x": 0.999999940395355,
 			"scale_y": 1.0,
 			"scale_z": 0.999999940395355,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -825,7 +825,7 @@
 			"scale_x": 1.0,
 			"scale_y": 0.999999940395355,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -854,7 +854,7 @@
 			"scale_x": 0.999999940395355,
 			"scale_y": 1.0,
 			"scale_z": 0.999999940395355,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -883,7 +883,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -912,7 +912,7 @@
 			"scale_x": 1.0,
 			"scale_y": 0.999999940395355,
 			"scale_z": 0.999999940395355,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
@@ -941,7 +941,7 @@
 			"scale_x": 1.0,
 			"scale_y": 1.0,
 			"scale_z": 1.0,
-			"scene": "res://models/objects/enviroments/06/06_simple_chair_fell.glb",
+			"scene": "res://models/objects/enviroments/06/06_simple_chair.glb",
 			"settled_physics": {
 				"version": 1.0
 			},
