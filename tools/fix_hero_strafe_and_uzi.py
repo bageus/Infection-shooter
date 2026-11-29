@@ -27,14 +27,19 @@ LOCOMOTION = re.compile(r"^(Run|Walk)_\w+_(Pistol|Uzi|M4|AK|Shotgun|Launcher|Sni
 
 
 def channel(clip: dict, node: int, path: str) -> dict:
+    """The sampler of one channel, copied first: the clips share a sampler between channels (the gun scales and the Root
+    translation are one), and editing a shared one scaled the whole hero."""
     for item in clip["channels"]:
         if item["target"]["node"] == node and item["target"]["path"] == path:
-            return clip["samplers"][item["sampler"]]
+            clip["samplers"].append(dict(clip["samplers"][item["sampler"]]))
+            item["sampler"] = len(clip["samplers"]) - 1
+            return clip["samplers"][-1]
     raise KeyError((clip["name"], node, path))
 
 
 def rotations(glb: Glb, clip: dict, node: int) -> R:
-    return R.from_quat(glb.read(channel(clip, node, "rotation")["output"]).astype(float))
+    item = next(i for i in clip["channels"] if i["target"]["node"] == node and i["target"]["path"] == "rotation")
+    return R.from_quat(glb.read(clip["samplers"][item["sampler"]]["output"]).astype(float))
 
 
 def store(glb: Glb, clip: dict, node: int, value: R) -> None:
