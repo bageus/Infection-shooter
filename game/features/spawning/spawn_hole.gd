@@ -72,8 +72,10 @@ static func _depth_mesh(edge: Array[float]) -> ArrayMesh:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	for index in SEGMENTS:
+		# Pure black everywhere: a dim edge colour turns grey under Forward+, which reads vertex colours as
+		# linear and lifts them when converting to sRGB (it stayed dark on gl_compatibility).
 		var centre_color := Color(0.0, 0.0, 0.0, 1.0)
-		var edge_color := Color(0.09, 0.075, 0.07, 1.0)
+		var edge_color := Color(0.0, 0.0, 0.0, 1.0)
 		tool.set_color(centre_color)
 		tool.add_vertex(Vector3.ZERO)
 		tool.set_color(edge_color)
