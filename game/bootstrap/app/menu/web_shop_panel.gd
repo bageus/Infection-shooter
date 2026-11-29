@@ -4,6 +4,7 @@ extends PanelContainer
 
 const SHOP := preload("res://game/bootstrap/app/web_shop.gd")
 const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
+const ARENA := preload("res://game/bootstrap/app/web_arena.gd")
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
 const LOADOUT_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "m16", "ak", "sniper", "minigun"]
@@ -243,7 +244,15 @@ func _run(action: Callable) -> void:
 	menu.play_click()
 	if action.call().is_empty():
 		WALLET.mark_dirty()
+		_sync_run()
 	rebuild()
+
+
+## A purchase made in the pause menu reaches the live player at once, so the HUD shows it.
+func _sync_run() -> void:
+	var scene := get_tree().current_scene
+	if scene != null:
+		ARENA.sync_stock(scene)
 
 
 ## The reward is granted only if the player saw the ad (the platform reports it).
@@ -261,5 +270,6 @@ func _watch_ad(grant: Callable) -> void:
 func _ad_done(shown: bool) -> void:
 	if shown and _pending_ad.is_valid() and _pending_ad.call().is_empty():
 		WALLET.mark_dirty()
+		_sync_run()
 	_pending_ad = Callable()
 	rebuild()
