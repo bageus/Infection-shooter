@@ -9,6 +9,7 @@ const CAMPAIGN := preload("res://game/bootstrap/app/campaign_config.gd")
 const PLATFORM := preload("res://game/infrastructure/platform/public/platform.gd")
 const CHECKPOINT := preload("res://game/bootstrap/app/checkpoint_progress.gd")
 const WEB_SHOP := preload("res://game/bootstrap/app/menu/web_shop_panel.gd")
+const WEB_SUMMARY := preload("res://game/bootstrap/app/menu/web_run_summary.gd")
 const DIALOG := preload("res://game/bootstrap/app/menu/menu_dialog.gd")
 const BACKGROUNDS := {
 	"main": preload("res://assets/interface/backgrounds/main.png"),
@@ -36,6 +37,9 @@ var steam_url := ""
 const TUTORIAL_MAP := "tutorial_lvl"
 var shop_enabled := false
 var shop: Control
+## Arena run numbers shown beside the victory and defeat buttons (web_arena.summary); empty hides the panel.
+var run_summary := {}
+var summary_panel: Control
 var _click_player: AudioStreamPlayer
 var _music: AudioStreamPlayer
 
@@ -123,6 +127,14 @@ func refresh() -> void:
 		shop = WEB_SHOP.new()
 		add_child(shop)
 		shop.setup(self)
+	if is_instance_valid(summary_panel):
+		remove_child(summary_panel)
+		summary_panel.queue_free()
+	summary_panel = null
+	if not run_summary.is_empty() and screen_kind in ["failed", "complete"]:
+		summary_panel = WEB_SUMMARY.new()
+		add_child(summary_panel)
+		summary_panel.setup(self, run_summary)
 	footer.text = "━━   " + text("lastSignal").to_upper()
 	footer.visible = screen_kind == "failed"
 	keyboard.text = "v." + str(ProjectSettings.get_setting("application/config/version", "0.00.000"))
@@ -313,6 +325,11 @@ func _layout() -> void:
 		var left := content_scroll.position.x + content_scroll.size.x + 10.0
 		shop.position = Vector2(left, size.y * 0.05)
 		shop.size = Vector2(maxf(size.x - left - size.x * 0.02, 320.0), h * 0.90)
+	if is_instance_valid(summary_panel):
+		var left := content_scroll.position.x + content_scroll.size.x + 10.0
+		summary_panel.position = Vector2(left, size.y * 0.10)
+		summary_panel.custom_minimum_size.x = clampf(size.x - left - size.x * 0.06, 300.0, 460.0)
+		summary_panel.call_deferred("reset_size") # after the wrapped title has its final height
 	footer.position = Vector2(size.x * 0.06, h * 0.94)
 	keyboard.position = Vector2(size.x - keyboard.get_minimum_size().x - size.x * 0.04, h * 0.94)
 	keyboard.visible = size.x >= 1000
