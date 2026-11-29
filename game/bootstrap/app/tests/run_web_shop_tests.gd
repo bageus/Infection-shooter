@@ -29,12 +29,16 @@ func _init() -> void:
 	_check(SHOP.buy_weapon(p, "shotgun") == "owned" and SHOP.rent_weapon(p, "shotgun") == "owned", "an owned weapon is not sold or rented again")
 	_check(SHOP.rent_weapon(p, "ak").is_empty() and p["coins"] == 320 and "ak" in p["rented"], "rent an AK for 480")
 	_check(SHOP.rent_weapon(p, "minigun") == "no_offer" and SHOP.rent_weapon(p, "minigun", true).is_empty(), "the minigun is rented only for an ad")
-	var weapons := SHOP.take_run_weapons(p)
-	_check(weapons == ["ak", "minigun"] and p["rented"].is_empty() and p["owned"] == ["shotgun"], "a run takes rented weapons first, two slots, rentals are used up")
-	p["rented"].append("sniper")
-	_check(SHOP.take_run_weapons(p) == ["sniper", "shotgun"], "owned weapons fill the free slots")
-	p["rented"] = ["m16", "ak", "sniper"]
-	_check(SHOP.take_run_weapons(p) == ["m16", "ak"] and p["rented"] == ["sniper"], "a rental without a free slot stays rented")
+	p["slots"] = ["ak", "minigun", "pistol"]
+	_check(SHOP.take_run_slots(p) == ["ak", "minigun", "pistol"] and p["rented"].is_empty() and p["slots"] == ["", "", "pistol"], "a run takes the slotted weapons; a rental is used up and frees its slot")
+	p["slots"] = ["shotgun", "", ""]
+	_check(SHOP.take_run_slots(p) == ["shotgun"] and p["owned"] == ["shotgun"] and p["slots"][0] == "shotgun", "an owned weapon stays in its slot")
+	_check(SHOP.assign_slot(p, 1, "shotgun") == "" and p["slots"] == ["", "shotgun", ""], "a held weapon moves to the new slot and leaves its old one empty")
+	_check(SHOP.assign_slot(p, 2, "rpg") == "not_held" and SHOP.assign_slot(p, 3, "pistol") == "unknown", "unheld weapons and bad slots are refused")
+	p["rented"] = ["m16"]
+	p["slots"] = ["", "", ""]
+	_check(SHOP.take_run_slots(p) == ["pistol"], "a run with no slotted weapon starts with the pistol")
+	_check(SHOP.assign_slot(p, 0, "m16") == "" and p["slots"] == ["m16", "", ""] and SHOP.take_run_slots(p) == ["m16"] and p["rented"].is_empty(), "a rental placed in a slot is taken into the run")
 	_check(SHOP.buy_ammo(p, "nope") == "unknown", "unknown packs are refused")
 	var loaded := SHOP.sanitize({"coins": -5, "ammo": {"pistol": 7, "bogus": 1}, "supplies": {"health": 99}, "owned": ["ak", "ak", "rpg"], "rented": "x"})
 	_check(loaded["coins"] == 0 and loaded["ammo"] == {"pistol": 7} and loaded["supplies"]["health"] == 5 and loaded["owned"] == ["ak"] and loaded["rented"].is_empty(), "a save file is repaired")

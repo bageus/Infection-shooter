@@ -75,7 +75,7 @@ static func _show_coins(main: Node) -> void:
 	label.text = main.tr("webCoins").replace("%d", str(WALLET.coins()))
 
 
-## A new web run starts from the shop stock: bought and rented weapons (two free slots), ammo that fits,
+## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
 	MEDKITS.begin(main)
@@ -83,8 +83,14 @@ static func begin_run(main: Node) -> void:
 		return
 	var player: Node = main.get("player")
 	var profile := WALLET.profile()
-	for id in SHOP.take_run_weapons(profile):
-		player.call("pickup_weapon", SHOP.WEAPON_INDEX[id])
+	var loadout: Dictionary = player.call("export_loadout")
+	var slots: Array = []
+	for id: String in SHOP.take_run_slots(profile):
+		slots.append(int(SHOP.WEAPON_INDEX[id]))
+	while slots.size() < 3:
+		slots.append(-1)
+	loadout["slots"] = slots
+	player.call("import_loadout", loadout)
 	var held: Array = player.call("carried_weapon_indices")
 	var taken := {}
 	for pack: String in SHOP.AMMO_WEAPONS:

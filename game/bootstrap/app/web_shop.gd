@@ -1,7 +1,8 @@
 extends RefCounted
 ## Web arena shop (main menu): what is sold and the buy / rent / ad-reward rules over a profile dictionary.
-## profile: {"coins": int, "ammo": {weapon: int}, "supplies": {id: int}, "owned": [weapon], "rented": [weapon]}.
+## profile: {"coins": int, "ammo": {weapon: int}, "supplies": {id: int}, "owned": [weapon], "rented": [weapon], "slots": [weapon or ""]}.
 ## Weapons bought are kept forever, rented ones last one run; ammo and supplies are stock that runs draw from.
+## "slots" are the three run slots (buttons 1-3); a run starts with the weapons in them.
 ## An "ad" offer is free after a rewarded ad (the caller shows the ad, then calls claim_ad / rent_with_ad).
 
 const SUPPLY_CAP := 5
@@ -27,7 +28,7 @@ const WEAPONS := {
 
 
 static func new_profile() -> Dictionary:
-	return {"coins": 0, "ammo": {}, "supplies": {}, "owned": [], "rented": []}
+	return {"coins": 0, "ammo": {}, "supplies": {}, "owned": [], "rented": [], "slots": default_slots()}
 
 
 ## A profile read from a save file: unknown keys dropped, counts clamped, only known weapons.
@@ -47,7 +48,42 @@ static func sanitize(raw: Variant) -> Dictionary:
 			for id: Variant in raw[key]:
 				if str(id) in WEAPONS and str(id) not in profile[key]:
 					profile[key].append(str(id))
+	profile["slots"] = _clean_slots(raw.get("slots"), profile)
 	return profile
+
+
+## Three slots from a save: held weapons only, each at most once; the pistol starts in slot 1.
+static func _clean_slots(raw: Variant, profile: Dictionary) -> Array:
+	if not raw is Array or raw.size() != 3:
+		return default_slots()
+	var clean := ["", "", ""]
+	for index in 3:
+		var id := str(raw[index])
+		if held(profile, id) and id not in clean:
+			clean[index] = id
+	return clean
+
+
+static func default_slots() -> Array:
+	return ["pistol", "", ""]
+
+
+static func held(profile: Dictionary, id: String) -> bool:
+	return id == "pistol" or id in profile["owned"] or id in profile["rented"]
+
+
+## Puts a held weapon into a run slot. A weapon already in another slot swaps with the one there, so no slot is left empty.
+static func assign_slot(profile: Dictionary, slot: int, id: String) -> String:
+	if slot < 0 or slot >= 3:
+		return "unknown"
+	if not held(profile, id):
+		return "not_held"
+	var slots: Array = profile["slots"]
+	var from := slots.find(id)
+	if from >= 0:
+		slots[from] = slots[slot]
+	slots[slot] = id
+	return ""
 
 
 ## "" when it can be done, else the reason (coins, cap, owned, unknown).
@@ -128,12 +164,17 @@ static func _pay(profile: Dictionary, price: int, ad_offer: bool, by_ad: bool) -
 const AMMO_WEAPONS := {"pistol": [0], "uzi": [1], "shotgun": [2], "rifle": [4, 5], "sniper": [6], "minigun": [7]}
 
 
-## Weapons a new run starts with besides the pistol, at most `slots` (rented first, they last one run;
-## a rental that finds no free slot stays rented).
-static func take_run_weapons(profile: Dictionary, slots: int = 2) -> Array[String]:
-	var weapons: Array[String] = []
-	for id: String in profile["rented"] + profile["owned"]:
-		if weapons.size() < slots and id not in weapons:
-			weapons.append(id)
-	profile["rented"] = profile["rented"].filter(func(id: String) -> bool: return id not in weapons)
-	return weapons
+## Weapons a new run starts with, in slot order, empty slots dropped. A rental in a slot is used up by the run
+## and frees its slot; a rental outside the slots stays rented. A run with no weapon starts with the pistol.
+static func take_run_slots(profile: Dictionary) -> Array:
+	var run: Array = []
+	var slots: Array = profile["slots"]
+	for index in 3:
+		var id := str(slots[index])
+		if id.is_empty():
+			continue
+		run.append(id)
+		if id in profile["rented"]:
+			profile["rented"].erase(id)
+			slots[index] = ""
+	return run if not run.is_empty() else ["pistol"]
