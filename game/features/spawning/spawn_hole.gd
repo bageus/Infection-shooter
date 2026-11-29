@@ -8,6 +8,8 @@ const HOLE_RADIUS := 0.8
 const SEGMENTS := 28
 const RIM_Y := 0.012
 const DEPTH_Y := 0.022
+const WALL_Y := 0.026
+const WALL_INNER := 0.5 # the concrete wall runs from the rim in to this share of the hole radius
 const BLOCK_RADIUS := 0.5 # metres from the centre that players cannot enter
 const BLOCK_HEIGHT := 1.0
 
@@ -18,6 +20,7 @@ static func build(root: Node3D, seed_value: int = 7) -> void:
 	var edge := _edge_radii(rng)
 	_add(root, "Rim", _ring_mesh(edge), _concrete_material(rng), RIM_Y)
 	_add(root, "Depth", _depth_mesh(edge), _depth_material(), DEPTH_Y)
+	_add(root, "Wall", _wall_mesh(edge), _depth_material(), WALL_Y)
 	_add(root, "Chunks", _chunks_mesh(rng, edge), _chunk_material(), 0.0)
 	_add(root, "Rebar", _rebar_mesh(rng, edge), _rebar_material(), 0.0)
 	_add_block(root)
@@ -83,6 +86,32 @@ static func _depth_mesh(edge: Array[float]) -> ArrayMesh:
 		tool.set_color(edge_color)
 		tool.add_vertex(_point(index, edge[index], 0.0))
 	return tool.commit()
+
+
+## Inner concrete wall of the cut through the slab: lit where it faces the camera (the far, -Z side),
+## dark on the near side, and fading to black toward the bottom, so the hole reads as a recess.
+static func _wall_mesh(edge: Array[float]) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for index in SEGMENTS:
+		var next := (index + 1) % SEGMENTS
+		var top_a := _wall_color(index)
+		var top_b := _wall_color(index + 1)
+		var outer_a := _point(index, edge[index], 0.0)
+		var outer_b := _point(index + 1, edge[next], 0.0)
+		var inner_a := _point(index, edge[index] * WALL_INNER, 0.0)
+		var inner_b := _point(index + 1, edge[next] * WALL_INNER, 0.0)
+		for corner: Array in [[outer_a, top_a], [outer_b, top_b], [inner_a, Color.BLACK], [outer_b, top_b], [inner_b, Color.BLACK], [inner_a, Color.BLACK]]:
+			tool.set_color(corner[1])
+			tool.add_vertex(corner[0])
+	return tool.commit()
+
+
+static func _wall_color(index: int) -> Color:
+	var angle := TAU * float(index % SEGMENTS) / float(SEGMENTS)
+	var lit := 0.5 - 0.5 * sin(angle) # 1 on the -Z side, 0 on the +Z side
+	return Color(0.34, 0.32, 0.29) * lerpf(0.3, 1.0, lit)
 
 
 static func _chunks_mesh(rng: RandomNumberGenerator, edge: Array[float]) -> ArrayMesh:
