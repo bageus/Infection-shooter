@@ -123,6 +123,16 @@ func _test_part_falls(stage: Node3D) -> void:
 	await create_timer(1.0).timeout
 	_expect(not player.is_playing() or player.current_animation_position >= player.current_animation_length - 0.05, "The crawler's clip ran to its end.")
 	crawler.queue_free()
+	# Killed on all fours it drops onto its belly from that pose: no standing fall, no obstacle watcher, no slide.
+	var runner := await _spawn(stage, Vector3(0, 1, 0))
+	runner.set("posture", 1) # Posture.FOURS
+	var runner_at: Vector3 = runner.global_position
+	runner.call("take_projectile_damage", 1000.0, _bone(runner, "Head"), Vector3(0, 0, 1), "SHOTGUN")
+	_expect(_clip(runner) == "DeathFours", "A hunter killed on all fours plays DeathFours (%s)." % _clip(runner))
+	_expect(runner.get("_fall_watch") == null, "A death on all fours has no obstacle watcher.")
+	await create_timer(1.0).timeout
+	_expect(Vector2(runner.global_position.x - runner_at.x, runner.global_position.z - runner_at.z).length() < 0.5, "A hunter killed on all fours lies where it was.")
+	runner.queue_free()
 	# Each fall has several finished poses (mirrored, limbs spread): all of them end lying on the floor.
 	var lengths := {}
 	for enemy_name in ["Hunger", "Titan"]:
