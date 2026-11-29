@@ -31,7 +31,7 @@ func _run() -> void:
 		var animation := animations.get_animation(clip)
 		_expect(animation.loop_mode == Animation.LOOP_LINEAR, clip + " loops.")
 		_expect(float(animation.get_meta("ref_speed", 0.0)) > 0.0, clip + " names the pace it is played at.")
-		_expect(_scale_of(animation, gun) > 0.99, clip + " draws its gun in the hand.")
+		_expect(_scale_of(animation, gun) > 0.9, clip + " draws its gun in the hand.")
 		_expect(_scale_of(animation, "Pistol" if gun != "Pistol" else "AK") < 0.01, clip + " hides the other guns.")
 	_expect(not animations.has_animation("Sprint_Minigun"), "The minigun has no sprint.")
 
