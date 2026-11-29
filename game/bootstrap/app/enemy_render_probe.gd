@@ -1,24 +1,27 @@
 extends RefCounted
 ## F5 debug probe: switches off parts of the enemy rendering one step at a time (particles, shadows, models), so the
 ## frame time shown by F3 says what the enemies cost on this GPU. Simulation keeps running; mode 0 restores everything.
-const NAMES := ["normal", "enemy particles off", "+ enemy shadows off", "+ enemy models hidden", "+ blood hidden", "+ lights off", "+ all particles off", "+ enemy animation off", "+ enemies frozen", "+ 3D drawing off"]
+const NAMES := ["normal", "enemy particles off", "+ enemy shadows off", "+ enemy models hidden", "+ blood hidden", "+ lights off", "+ all particles off", "+ enemy animation off", "+ enemy physics scripts off", "+ enemies frozen", "+ 3D drawing off"]
 const HIDDEN := &"probe_hidden"
 const SHADOW := &"probe_shadow"
 const FROZEN := &"probe_frozen"
+const NO_PHYSICS := &"probe_no_physics"
 
 
 ## Switches off scene-wide parts for modes 4+ (blood marks, lights, particles). Walks the whole tree, so call it
 ## only when the mode changes, not every frame.
 static func apply_world(tree: SceneTree, mode: int) -> void:
-	# Mode 7 pauses enemy animation, 8 stops their scripts and physics, 9 stops drawing 3D: what stays slow is the rest of the game.
+	# Mode 7 pauses enemy animation, 8 stops their physics scripts (the rest of their processing keeps running), 9 freezes
+	# them entirely, 10 stops drawing 3D: what stays slow is the rest of the game.
 	for enemy: Node in tree.get_nodes_in_group("infected"):
-		if mode >= 8 and enemy.process_mode != Node.PROCESS_MODE_DISABLED:
+		_physics_scripts(enemy, mode >= 8)
+		if mode >= 9 and enemy.process_mode != Node.PROCESS_MODE_DISABLED:
 			enemy.set_meta(FROZEN, enemy.process_mode)
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
-		elif mode < 8 and enemy.has_meta(FROZEN):
+		elif mode < 9 and enemy.has_meta(FROZEN):
 			enemy.process_mode = enemy.get_meta(FROZEN)
 			enemy.remove_meta(FROZEN)
-	tree.root.disable_3d = mode >= 9
+	tree.root.disable_3d = mode >= 10
 	Engine.set_meta("probe_no_animation", mode >= 7) # The screen-reach check keeps enemy animation paused.
 	for node in tree.root.find_children("*", "Node3D", true, false):
 		var cls := 0
@@ -53,6 +56,18 @@ static func _walk(node: Node, mode: int) -> void:
 				mesh.cast_shadow = mesh.get_meta(SHADOW)
 				mesh.remove_meta(SHADOW)
 		_walk(child, mode)
+
+
+## Turns `_physics_process` off on the enemy and its descendants; only nodes that had it on are turned back on.
+static func _physics_scripts(node: Node, off: bool) -> void:
+	if off and node.is_physics_processing():
+		node.set_meta(NO_PHYSICS, true)
+		node.set_physics_process(false)
+	elif not off and node.has_meta(NO_PHYSICS):
+		node.set_physics_process(true)
+		node.remove_meta(NO_PHYSICS)
+	for child in node.get_children():
+		_physics_scripts(child, off)
 
 
 # Only nodes this probe hid are shown again, so enemies hidden by fog rooms stay hidden.
