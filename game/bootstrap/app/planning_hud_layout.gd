@@ -155,6 +155,9 @@ func _build_right_tabs(right_box: Node, left_box: Node) -> void:
 	for child in right_box.get_children():
 		child.reparent(main if child.name in [&"MapManager", &"Save"] else constructor)
 	right_box.queue_free()
+	var mode: OptionButton = _controls.map_mode.picker
+	mode.reparent(constructor) # the Web/Campaign switch lives in the map constructor tab
+	constructor.move_child(mode, 0)
 	var floor_row: Control = _controls.floor_size.build_row()
 	main.add_child(floor_row)
 	main.move_child(floor_row, 0)
