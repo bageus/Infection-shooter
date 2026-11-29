@@ -25,7 +25,7 @@ func _run() -> void:
 	main_script.source_code = "extends Node\nvar planning_mode: Node\n"
 	main_script.reload()
 	var hud_script := GDScript.new()
-	hud_script.source_code = "extends Node\nvar antidote_panel: Panel\nfunc action_label(action: String) -> String:\n\treturn OS.get_keycode_string(InputMap.action_get_events(action)[0].physical_keycode)\n"
+	hud_script.source_code = "extends Node\nvar antidote_panel: Panel\nvar gas_mask_panel: Panel\nvar key_panel: Panel\nfunc action_label(action: String) -> String:\n\treturn OS.get_keycode_string(InputMap.action_get_events(action)[0].physical_keycode)\n"
 	hud_script.reload()
 	var planning_script := GDScript.new()
 	planning_script.source_code = "extends Node\nvar active := false\n"
@@ -58,6 +58,16 @@ func _run() -> void:
 	panel.add_child(count)
 	hud.antidote_panel = panel
 	hud.add_child(panel)
+	var gas_mask := Panel.new()
+	gas_mask.offset_left = 470.0
+	gas_mask.offset_right = 544.0
+	var key_frame := Panel.new()
+	key_frame.offset_left = 552.0
+	key_frame.offset_right = 626.0
+	hud.gas_mask_panel = gas_mask
+	hud.key_panel = key_frame
+	hud.add_child(gas_mask)
+	hud.add_child(key_frame)
 	var button := BUTTON.new()
 	main.add_child(button)
 	button.setup(main)
@@ -71,9 +81,11 @@ func _run() -> void:
 	_expect(cell.get_node("KeyHint").text == "J", "The cell shows the rebound key")
 	_expect(cell.get_node("AntidoteCount").text == "3", "The cell counts the medkits")
 	_expect(cell.get_node("KeyHint").pressed.get_connections().size() == 1, "The cell key is connected once, to the medkit")
+	_expect(gas_mask.offset_left == 552.0 and key_frame.offset_left == 634.0, "The medkit takes the slot before the gas mask and key")
 	planning.set("active", true)
 	await process_frame
 	_expect(not cell.visible, "The cell is hidden in planning mode")
+	_expect(gas_mask.offset_left == 470.0 and key_frame.offset_left == 552.0, "Hidden medkit leaves the gas mask and key in place")
 	planning.set("active", false)
 	main.set_meta(&"active_medkits", false)
 	await process_frame
