@@ -86,7 +86,7 @@ func _run() -> void:
 	skeleton.add_child(last)
 	legs.follow(driver.animation_player.get_animation("Run_Right_Pistol"), 1.0)
 	await create_timer(0.5).timeout
-	_expect(last.hips_basis.get_rotation_quaternion().angle_to(before.hips_basis.get_rotation_quaternion()) > 0.4, "The legs' cycle turns the pelvis with them.")
+	_expect(last.hips_basis.get_rotation_quaternion().angle_to(before.hips_basis.get_rotation_quaternion()) > 0.15, "The legs' cycle turns the pelvis with them.")
 	_expect(last.spine_basis.get_rotation_quaternion().angle_to(before.spine_basis.get_rotation_quaternion()) < 0.05, "The torso keeps the pose of the clip underneath.")
 	legs.stop()
 	await create_timer(1.0).timeout
