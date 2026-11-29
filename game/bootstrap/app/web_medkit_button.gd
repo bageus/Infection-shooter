@@ -3,12 +3,15 @@ extends CanvasLayer
 ## Hidden unless active medkit use is on, and while planning. The key is the "medkit" action (settings).
 const MEDKITS := preload("res://game/bootstrap/app/web_medkits.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
+const SLOT := 82.0 # cell width 74 plus the 8 px gap
 
 var main: Node
 var cell: Panel
 var _key: Button
 var _count: Label
 var _hud: Node
+var _shifted := false
+var _base_left := {}
 
 
 func setup(owner_main: Node) -> void:
@@ -25,12 +28,26 @@ func _process(_delta: float) -> void:
 		return
 	var planning: Node = main.get("planning_mode")
 	cell.visible = bool(main.get_meta(&"active_medkits", false)) and int(main.get_meta(MEDKITS.META, 0)) > 0 and not bool(planning != null and planning.get("active"))
+	_shift_cells(cell.visible)
 	if not cell.visible:
 		return
 	_count.text = str(int(main.get_meta(MEDKITS.META)))
 	_key.text = _hud.action_label("medkit")
 	var rect: Rect2 = _hud.antidote_panel.get_global_rect()
 	cell.position = Vector2(rect.end.x + 8.0, rect.position.y)
+
+
+# The medkit takes the slot after the antidote; the gas mask and key cells move one slot right while it shows.
+func _shift_cells(on: bool) -> void:
+	if on == _shifted:
+		return
+	_shifted = on
+	for panel: Control in [_hud.gas_mask_panel, _hud.key_panel]:
+		if not _base_left.has(panel):
+			_base_left[panel] = panel.offset_left
+		var left: float = _base_left[panel] + (SLOT if on else 0.0)
+		panel.offset_right += left - panel.offset_left
+		panel.offset_left = left
 
 
 # A copy of the antidote cell keeps its frame, tint and label styling; its signals and icon are replaced.
