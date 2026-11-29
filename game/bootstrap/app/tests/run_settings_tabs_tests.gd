@@ -24,7 +24,7 @@ func _run() -> void:
 	menu.preferences.reset()
 	menu.refresh()
 	_check(not menu.footer.visible, "Main has no quarantine footer")
-	_check(menu.content.find_child("NoSave", true, false) != null, "No-save notice sits beside continue")
+	_check(menu.content.find_child("NoSave", true, false) == null, "No save: no continue row or notice is reserved")
 	_check(menu.text("noSave") == "Нет сохранения", "No campaign suffix")
 	menu.activate("settings")
 	await process_frame
