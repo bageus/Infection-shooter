@@ -6,6 +6,7 @@ const SHOP := preload("res://game/bootstrap/app/web_shop.gd")
 const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
+const LOADOUT_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "m16", "ak", "sniper", "minigun"]
 const AMMO_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "rifle", "sniper", "minigun"]
 const SUPPLY_ORDER: Array[String] = ["health", "antidote", "armor", "dna"]
 const WEAPON_ORDER: Array[String] = ["uzi", "shotgun", "m16", "ak", "sniper", "minigun"]
@@ -19,6 +20,7 @@ var coins_label: Label
 var body: VBoxContainer
 var _pending_ad: Callable
 var _built_width := -1.0
+var _picked := "" ## weapon whose slot buttons are showing
 
 
 func setup(owner_menu: Control) -> void:
@@ -91,17 +93,48 @@ func _grid(preferred: int) -> GridContainer:
 	return grid
 
 
-## Weapons the next run starts with (owned and rented) and the reserve ammo stocked for them.
+## Every weapon in one row. A held weapon is clicked to show buttons 1-3 above the row; its number is its run slot.
 func _loadout(profile: Dictionary) -> Control:
+	var column := VBoxContainer.new()
+	if SHOP.held(profile, _picked):
+		column.add_child(_slot_picker(profile))
 	var row := _grid(7)
-	var ready: Array = ["pistol"] + profile["owned"] + profile["rented"]
-	for index in 7:
-		var slot := ICONS.icon(ready[index] if index < ready.size() else "", Vector2(0, 44))
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if index >= ready.size():
-			slot.modulate = Color(1, 1, 1, 0.0)
-		row.add_child(slot)
+	column.add_child(row)
+	for id: String in LOADOUT_ORDER:
+		row.add_child(_loadout_cell(profile, id))
+	return column
+
+
+func _loadout_cell(profile: Dictionary, id: String) -> Button:
+	var held := SHOP.held(profile, id)
+	var slot: int = profile["slots"].find(id)
+	var cell := STYLE.button("%d" % (slot + 1) if slot >= 0 else "", _pick.bind(id), not held)
+	cell.icon = ICONS.texture(id)
+	cell.expand_icon = true
+	cell.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cell.custom_minimum_size = Vector2(0, 44)
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.clip_text = true
+	cell.add_theme_font_size_override("font_size", 11)
+	cell.modulate = Color.WHITE if held else Color(1, 1, 1, 0.3)
+	return cell
+
+
+## Buttons 1-3 for the picked weapon; the slot it sits in is in brackets.
+func _slot_picker(profile: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var current: int = profile["slots"].find(_picked)
+	for index in 3:
+		var label := "%d" % (index + 1)
+		row.add_child(_button("[%s]" % label if index == current else label, SHOP.assign_slot.bind(profile, index, _picked), true))
 	return row
+
+
+func _pick(id: String) -> void:
+	menu.play_click()
+	_picked = id
+	rebuild()
 
 
 ## One framed card in `grid`; returns the column the card's buttons go into. `count` (when 0 or more)
