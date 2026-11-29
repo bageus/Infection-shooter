@@ -293,7 +293,7 @@ func _place(entry: Dictionary) -> void:
 	if node.has_method("configure_flicker"):
 		node.call("configure_flicker", int(record.get("flicker_mode", 0)), float(record.get("flicker_step", 0.2)))
 	if node.get("darkness") != null:
-		node.set("darkness", float(record.get("darkness", 0.88)))
+		node.set("darkness", float(record.get("darkness", 1.0)))
 		node.set("permanent", bool(record.get("permanent_darkness", true)))
 		node.set("room_id", maxi(int(record.get("room_id", 0)), 0))
 		if node.has_method("configure_zone"):
