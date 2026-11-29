@@ -26,6 +26,7 @@ static func sync(main: Node, director: Node, level: String) -> void:
 	director.set("web_source", MAP_MODE.is_web)
 	if not director.has_meta(&"web_arena_bound"):
 		director.set_meta(&"web_arena_bound", true)
+		main.set_meta(&"web_director", director)
 		director.connect("wave_announced", _announce.bind(main))
 		director.connect("arena_cleared", _complete.bind(main))
 		var enemies: Node = main.get("enemies")
@@ -65,6 +66,16 @@ static func _caption(main: Node, bonus: Dictionary) -> String:
 	return main.tr("webRewardKills").replace("%d", str(bonus["at"]))
 
 
+## What the end screen shows for a finished web run; empty on other maps.
+static func summary(main: Node) -> Dictionary:
+	if not MAP_MODE.is_web() or not main.has_meta(&"web_director"):
+		return {}
+	var run: RefCounted = stats(main)
+	var director: Node = main.get_meta(&"web_director")
+	return {"waves": maxi(int(director.get("web_wave")), 0), "kills": run.get("kills"), "earned": run.get("earned"),
+		"by_kind": run.get("by_kind"), "melee": run.get("melee_kills"), "skill": run.get("skill_kills")}
+
+
 ## The run's kill stats and bonus coins, created with the first kill.
 static func stats(main: Node) -> RefCounted:
 	if not main.has_meta(&"web_stats"):
@@ -97,6 +108,9 @@ static func _show_coins(main: Node) -> void:
 ## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
+	main.remove_meta(&"web_stats") # a new run counts from zero
+	if main.has_meta(&"web_coins_label"):
+		main.get_meta(&"web_coins_label").start(WALLET.coins())
 	MEDKITS.begin(main)
 	if not MAP_MODE.is_web() or main.has_meta(&"web_run"):
 		return
@@ -155,6 +169,9 @@ static func sync_stock(main: Node) -> void:
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.
 static func end_run(main: Node) -> void:
+	var screen: Variant = main.get("game_over")
+	if is_instance_valid(screen): # the end screen shows the run's numbers beside its buttons
+		screen.set("run_summary", summary(main))
 	MEDKITS.end(main)
 	if not main.has_meta(&"web_run"):
 		return
