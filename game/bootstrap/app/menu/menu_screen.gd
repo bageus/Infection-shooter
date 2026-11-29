@@ -163,6 +163,7 @@ func _build_content() -> void:
 			no_save.add_theme_color_override("font_color", STYLE.MUTED)
 			row.add_child(no_save)
 			if OS.is_debug_build(): _add_button("loadMap", "load_map") # Planner only; release exports have none
+			if OS.is_debug_build(): _add_button("modeWeb" if PLATFORM.detect_id() == "yandex" else "modeDesktop", "toggle_platform") # Shows the current mode
 			_add_button("settings", "settings")
 			_add_button("about", "about")
 			_add_button("aboutUs", "about_us")

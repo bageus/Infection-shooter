@@ -480,7 +480,9 @@
     "missionDone": "Задание выполнено",
     "restartCheckpoint": "Начать с контрольной точки",
     "checkpointLabel": "Контрольная точка",
-    "newWarning": "Весь прогресс кампании будет сброшен."
+    "newWarning": "Весь прогресс кампании будет сброшен.",
+    "modeWeb": "Режим: веб",
+    "modeDesktop": "Режим: десктоп"
   },
   "en": {
     "creditsAudio": "Sounds (attribution required):",
@@ -963,6 +965,8 @@
     "missionDone": "Objective complete",
     "restartCheckpoint": "Restart from checkpoint",
     "checkpointLabel": "Checkpoint",
-    "newWarning": "All campaign progress will be reset."
+    "newWarning": "All campaign progress will be reset.",
+    "modeWeb": "Mode: web",
+    "modeDesktop": "Mode: desktop"
   }
 }
