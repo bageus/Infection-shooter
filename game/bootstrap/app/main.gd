@@ -511,6 +511,9 @@ func _bind_enemy_blood(enemy: Node) -> void:
 		"wounded_moved": "drops_trail", "body_dragged": "smear_drag", "blood_death": "death_pool",
 		"limb_severed": "severed_burst"
 	}
+	if enemy == player:
+		bindings.merge({"blood_wounded": "hero_small_stain", "wounded_moved": "hero_drops_trail"}, true)
+		blood_effects.set("hero_below_half", func() -> bool: return is_instance_valid(player) and player.health < player.max_health * 0.5)
 	if enemy.has_signal("blood_pool_ready"):
 		bindings.erase("blood_death")
 		bindings["blood_pool_ready"] = "death_pool"

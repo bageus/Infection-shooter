@@ -57,6 +57,14 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+## Set by the bootstrap: true while the hero is below half health.
+var hero_below_half := Callable()
+
+
+func _hero_below_half() -> bool:
+	return hero_below_half.is_valid() and bool(hero_below_half.call())
+
+
 func _ready() -> void:
 	set_physics_process(false)
 	var method := RenderingServer.get_current_rendering_method()
@@ -166,11 +174,20 @@ func severed_burst(point: Vector3, direction: Vector3, excluded: Array[RID]) -> 
 
 
 func small_stain(point: Vector3, excluded: Array[RID]) -> void:
-	_queue_effect("_emit_small_stain", [point, excluded])
+	_queue_effect("_emit_small_stain", [point, excluded, false])
+
+
+# Hero blood: below half health its floor marks stay (blood_mark_budget.gd keeps them).
+func hero_small_stain(point: Vector3, excluded: Array[RID]) -> void:
+	_queue_effect("_emit_small_stain", [point, excluded, _hero_below_half()])
 
 
 func drops_trail(previous: Vector3, current: Vector3, excluded: Array[RID]) -> void:
-	_queue_effect("_emit_drops_trail", [previous, current, excluded])
+	_queue_effect("_emit_drops_trail", [previous, current, excluded, false])
+
+
+func hero_drops_trail(previous: Vector3, current: Vector3, excluded: Array[RID]) -> void:
+	_queue_effect("_emit_drops_trail", [previous, current, excluded, _hero_below_half()])
 
 
 func smear_drag(previous: Vector3, current: Vector3, excluded: Array[RID]) -> void:
@@ -253,14 +270,14 @@ func _emit_severed_burst(point: Vector3, direction: Vector3, excluded: Array[RID
 	_submit("stain", _surfaces.call("find_floor", point, excluded), Vector3.ZERO, pool_size * 1.5)
 
 
-func _emit_small_stain(point: Vector3, excluded: Array[RID]) -> void:
-	_submit("stain", _surfaces.call("find_floor", point, excluded), Vector3.ZERO, stain_size)
+func _emit_small_stain(point: Vector3, excluded: Array[RID], keep: bool = false) -> void:
+	_submit("stain", _surfaces.call("find_floor", point, excluded), Vector3.ZERO, stain_size, false, false, keep)
 
 
-func _emit_drops_trail(previous: Vector3, current: Vector3, excluded: Array[RID]) -> void:
+func _emit_drops_trail(previous: Vector3, current: Vector3, excluded: Array[RID], keep: bool = false) -> void:
 	if previous.distance_to(current) < 0.05:
 		return
-	_submit("drops", _surfaces.call("find_floor", (previous + current) * 0.5, excluded), current - previous, drops_size, true)
+	_submit("drops", _surfaces.call("find_floor", (previous + current) * 0.5, excluded), current - previous, drops_size, true, false, keep)
 
 
 func _emit_smear_drag(previous: Vector3, current: Vector3, excluded: Array[RID]) -> void:
@@ -286,11 +303,13 @@ func _emit_death_pool(point: Vector3, excluded: Array[RID], death_id: int) -> vo
 	_budget.call("schedule_pool", death_id, definition, surface, randf_range(pool_delay.x, pool_delay.y))
 
 
-func _submit(category: String, surface: Dictionary, direction: Vector3, sizes: Vector2, directed: bool = false, heavy: bool = false) -> void:
+func _submit(category: String, surface: Dictionary, direction: Vector3, sizes: Vector2, directed: bool = false, heavy: bool = false, keep: bool = false) -> void:
 	if surface.is_empty():
 		_counts["no_surface"] += 1
 	surface = _surfaces.call("jitter_surface", surface, BLOOD_LEVEL.scale_spread(0.12) if category == "splatter" else 0.025)
 	var definition := _definition(category, surface, direction, sizes, directed, heavy)
+	if keep:
+		definition["keep"] = true
 	_budget.call("submit", definition, surface)
 
 

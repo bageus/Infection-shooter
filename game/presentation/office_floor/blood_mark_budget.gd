@@ -28,6 +28,9 @@ var _deaths: Array[Dictionary] = []
 var _death_ids: Dictionary = {}
 var _surfaces: Dictionary = {}
 var _active := FIFO.new()
+# Hero blood marks kept while the hero is below half health: never picked by budget eviction.
+var _kept := FIFO.new()
+const KEPT_LIMIT := 60
 var _fading := 0
 var _dormant: Array[Dictionary] = []
 var _camera_point := Vector3.ZERO
@@ -100,6 +103,7 @@ func _admit(definition: Dictionary, surface: Dictionary, evict: bool = true) -> 
 		return false
 	if _records.size() - _fading >= limit and evict and _active.first >= 0:
 		_retire(_active.first)
+	var keep: bool = definition.get("keep", false)
 	var mark := MARK.new() as Node3D
 	container.add_child(mark)
 	var render_definition := definition.duplicate()
@@ -112,12 +116,17 @@ func _admit(definition: Dictionary, surface: Dictionary, evict: bool = true) -> 
 		return true
 	_next_id += 1
 	var expires := _clock + lifetime if lifetime > 0.0 else INF
-	_records[_next_id] = {"mark": weakref(mark), "key": key, "expires": expires, "fading": false, "definition": definition, "surface": surface, "position": hit["position"]}
+	_records[_next_id] = {"mark": weakref(mark), "key": key, "expires": expires, "fading": false, "definition": definition, "surface": surface, "position": hit["position"], "keep": keep}
 	_log_mark(mark, hit, definition)
 	state["count"] += 1
 	state["active"].append(_next_id)
 	_surfaces[key] = state
-	_active.append(_next_id)
+	if keep:
+		_kept.append(_next_id)
+		if evict and _kept.size > mini(KEPT_LIMIT, limit / 2):
+			_retire(_kept.first)
+	else:
+		_active.append(_next_id)
 	_wake()
 	return true
 
@@ -224,6 +233,7 @@ func _retire(id: int) -> void:
 	_fading += 1
 	state["active"].remove(id)
 	_active.remove(id)
+	_kept.remove(id)
 	mark.call("fade_out", fade_seconds, _remove.bind(id))
 
 
@@ -238,6 +248,7 @@ func _remove(id: int) -> void:
 		_fading -= 1
 	state["active"].remove(id)
 	_active.remove(id)
+	_kept.remove(id)
 	if state["count"] == 0:
 		_surfaces.erase(key)
 	var mark := (_records[id]["mark"] as WeakRef).get_ref() as Node3D
