@@ -396,8 +396,8 @@ func _end_feeding(stand_up: bool) -> void:
 		_start_busy(&"BiteUp")
 
 
-# On the belly it is already down and just lies flat; on all fours no side fall from standing.
+# On the belly it is already down and just lies flat; on all fours it drops onto its belly from that pose.
 func _fall_aside() -> StringName:
 	if posture == Posture.CRAWL:
 		return DEATH_FALL.DEATH_CRAWL
-	return super._fall_aside() if posture == Posture.STAND else &""
+	return DEATH_FALL.DEATH_FOURS if posture == Posture.FOURS else super._fall_aside()

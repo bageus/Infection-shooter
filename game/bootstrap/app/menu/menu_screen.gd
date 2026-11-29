@@ -145,24 +145,14 @@ func _build_content() -> void:
 	content.add_child(spacer)
 	match screen_kind:
 		"main":
+			# Continue exists only when a save can be resumed, and then it sits on top; no space is kept otherwise.
+			if not CHECKPOINT.resume_map().is_empty():
+				_add_button("continue", "continue")
 			_add_button("new", "briefing")
-			if shop_enabled and FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
+			if FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
 				_add_button("tutorialButton", "tutorial")
-			var can_continue := not CHECKPOINT.resume_map().is_empty()
-			var disabled_continue := _add_button("continue", "continue", not can_continue)
-			disabled_continue.tooltip_text = "" if can_continue else text("noSave")
-			var row := HBoxContainer.new()
-			content.remove_child(disabled_continue)
-			content.add_child(row)
-			disabled_continue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(disabled_continue)
-			var no_save := STYLE.label(text("noSave"), roundi(10 * factor))
-			no_save.name = "NoSave"
-			no_save.visible = not can_continue
-			no_save.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			no_save.add_theme_color_override("font_color", STYLE.MUTED)
-			row.add_child(no_save)
 			if OS.is_debug_build(): _add_button("loadMap", "load_map") # Planner only; release exports have none
+			if OS.is_debug_build(): _add_button("modeWeb" if PLATFORM.detect_id() == "yandex" else "modeDesktop", "toggle_platform") # Shows the current mode
 			_add_button("settings", "settings")
 			_add_button("about", "about")
 			_add_button("aboutUs", "about_us")
@@ -312,7 +302,7 @@ func _layout() -> void:
 	content_scroll.position = Vector2(size.x * 0.06, size.y * 0.10)
 	content_scroll.size = Vector2(minf(400, size.x * 0.43), size.y * 0.80)
 	if is_instance_valid(shop):
-		var left := content_scroll.position.x + content_scroll.size.x + 24.0
+		var left := content_scroll.position.x + content_scroll.size.x + 10.0
 		shop.position = Vector2(left, size.y * 0.05)
 		shop.size = Vector2(maxf(size.x - left - size.x * 0.02, 320.0), size.y * 0.90)
 	footer.position = Vector2(size.x * 0.06, size.y * 0.94)
