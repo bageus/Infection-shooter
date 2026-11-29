@@ -42,5 +42,6 @@ func _init() -> void:
 	_check(queue["enemies"] == [{"enemy": "horde", "count": 1}], "boss hole spawns one Horde")
 	var bad := CONFIG.sanitize_web({"role": "x", "min": 9, "max": 3, "unlocks": [{"enemy": "zzz", "share": 500}]})
 	_check(bad["role"] == "wave" and bad["max"] >= bad["min"] and bad["unlocks"][0]["enemy"] == "revenant" and bad["unlocks"][0]["share"] == 100.0, "bad values are repaired")
+	_check(CONFIG.sanitize_web({})["alive"] == 60 and CONFIG.sanitize_web({"alive": 0})["alive"] == 1, "alive cap defaults to 60 and is at least 1")
 	print("web waves tests: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
