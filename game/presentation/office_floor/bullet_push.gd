@@ -20,7 +20,8 @@ static func speed(weapon: String, weight_kg: float) -> float:
 
 const BUCKET_MOP := preload("res://game/presentation/office_floor/bucket_mop_split.gd")
 ## Light items that a shot throws off instead of nudging: a bottle, and a paint can or barrel (too heavy for a nudge to show on the floor).
-const FLY_OFF_ITEMS := ["09_plastic_water_bottle", "15_paint_bucket", "15_barrel"]
+const FLY_OFF_ITEMS := ["09_plastic_water_bottle", "15_paint_bucket", "15_barrel", "05_monitor", "05_lamp", "05_minipc", "05_desk_phone"]
+## Monitors, lamps, mini PCs and desk phones fly off their desk from rifle and shotgun hits, not pistol or Uzi.
 
 
 ## A shot that hits the prop: a bucket with a mop splits off its mop first, then the item is pushed.
