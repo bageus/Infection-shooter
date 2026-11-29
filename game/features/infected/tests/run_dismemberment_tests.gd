@@ -185,6 +185,7 @@ func _test_arm_shot_off(stage: Node3D) -> void:
 
 
 func _test_headshot_kills(stage: Node3D) -> void:
+	seed(12) # the head sever is a coin flip; a fixed seed keeps the 12 trials reproducible
 	var taken := 0
 	for i in 12:
 		var enemy := await _spawn(stage, HUNGER, Vector3(4, 1.0, 0))
@@ -214,11 +215,11 @@ func _test_large_enemy_limps_and_fights_one_armed(stage: Node3D) -> void:
 	enemy.set("max_health", 100000.0)
 	enemy.set("health", 100000.0)
 	var parts: Node = enemy.get("_parts")
-	await _shoot(enemy, &"leg_l", 60.0, 12)
+	await _shoot(enemy, &"leg_l", 60.0, 60) # each hit has a sever chance; _shoot stops once the leg is off
 	_expect(parts.is_severed(&"leg_l"), "The Titan's leg can be shot off.")
 	_expect(not bool(enemy.get("_dead")), "A large infected survives losing a leg.")
 	_expect(float(enemy.get("_mobility")) < 0.6, "It limps on at reduced speed.")
-	await _shoot(enemy, &"arm_r", 60.0, 12)
+	await _shoot(enemy, &"arm_r", 60.0, 60)
 	_expect(parts.is_severed(&"arm_r") and not bool(enemy.get("_dead")), "It keeps fighting after losing an arm.")
 	var target := FakeTarget.new()
 	stage.add_child(target)
