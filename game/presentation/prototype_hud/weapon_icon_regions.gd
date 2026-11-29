@@ -1,17 +1,18 @@
 extends RefCounted
 
-# Measured against the owner's transparent atlas on 2026-10-07 (alpha > 0.12
-# component bounds, padded 4 px for the antialiased halo).
+# Measured against the owner's transparent atlas on 2026-11-29 (alpha > 0.12
+# component bounds, padded 4 px for the antialiased halo). Re-measure when the
+# atlas file changes: a new layout silently slices the wrong pixels.
 # Stable semantic order: rifle, pistol, uzi, shotgun, antidote, launcher, key.
 const REFERENCE_SIZE := Vector2(1774, 887)
 const ARTWORK_BOUNDS := [
-	Rect2(310, 617, 481, 233), # Rifle (M4)
-	Rect2(494, 356, 250, 220), # Pistol
-	Rect2(767, 350, 315, 251), # Uzi
-	Rect2(1084, 357, 439, 237), # Shotgun
-	Rect2(1534, 351, 211, 233), # Antidote
-	Rect2(642, 30, 495, 256), # Grenade launcher
-	Rect2(40, 634, 222, 211), # Emergency key
+	Rect2(335, 462, 430, 206), # Rifle (M4)
+	Rect2(502, 258, 230, 202), # Pistol
+	Rect2(782, 253, 289, 227), # Uzi
+	Rect2(1106, 258, 408, 215), # Shotgun
+	Rect2(1525, 254, 195, 211), # Antidote
+	Rect2(655, 9, 471, 242), # Grenade launcher
+	Rect2(65, 478, 198, 189), # Emergency key
 ]
 
 

@@ -1,11 +1,13 @@
 extends RefCounted
 ## Intrusive ID FIFO: retirement/removal never shifts or scans mark arrays.
 var first := -1
+var size := 0
 var _last := -1
 var _links: Dictionary = {}
 
 func append(id: int) -> void:
 	_links[id] = {"before": _last, "after": -1}
+	size += 1
 	if _last >= 0:
 		_links[_last]["after"] = id
 	else:
@@ -25,3 +27,4 @@ func remove(id: int) -> void:
 	else:
 		_last = link["before"]
 	_links.erase(id)
+	size -= 1
