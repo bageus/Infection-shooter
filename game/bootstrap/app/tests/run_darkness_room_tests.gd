@@ -67,6 +67,13 @@ func _run() -> void:
 	await create_timer(0.6).timeout
 	_expect(not first.overlay.visible and not second.overlay.visible, "Standing in one part lifts the fog of the whole room")
 	_expect(other.overlay.visible, "Another room stays dark")
+	# Covered again, then the hero stands on the room's wall edge: float noise must not keep the room dark.
+	player.position = Vector3(-30.0, 0.0, -30.0)
+	await create_timer(0.6).timeout
+	_expect(second.overlay.visible, "Leaving the room darkens it again")
+	player.position = Vector3(6.00001, 0.0, 0.5)
+	await create_timer(0.6).timeout
+	_expect(not second.overlay.visible, "A hero on the room's wall edge lifts the fog")
 	player.position = Vector3(6.3, 0.0, 0.5)
 	await create_timer(0.6).timeout
 	_expect(not first.overlay.visible and not second.overlay.visible, "A lifted room stays lifted along its inner wall, just outside the rectangles")
