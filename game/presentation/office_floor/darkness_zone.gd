@@ -1,7 +1,7 @@
 extends Node3D
 
 @export var size := Vector2(4.0, 4.0)
-@export_range(0.0, 1.0, 0.05) var darkness := 0.88
+@export_range(0.0, 1.0, 0.05) var darkness := 1.0
 @export var permanent := true
 @export var reveal_distance := 2.2
 @export var door_link_radius := 4.0
