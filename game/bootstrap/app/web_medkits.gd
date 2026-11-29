@@ -45,6 +45,19 @@ static func use(main: Node) -> bool:
 	return true
 
 
+## Shop medkits bought during a run join the run's count, up to the stock cap.
+static func add_stock(main: Node) -> void:
+	if not main.has_meta(META) or not bool(main.get_meta(FROM_SHOP, false)):
+		return
+	var supplies: Dictionary = WALLET.profile()["supplies"]
+	var count := int(main.get_meta(META))
+	var move := mini(int(supplies.get("health", 0)), maxi(SHOP.SUPPLY_CAP - count, 0))
+	if move <= 0:
+		return
+	supplies["health"] = int(supplies.get("health", 0)) - move
+	main.set_meta(META, count + move)
+
+
 ## Unspent shop medkits return to the stock; safe to call twice.
 static func end(main: Node) -> void:
 	if not main.has_meta(META):

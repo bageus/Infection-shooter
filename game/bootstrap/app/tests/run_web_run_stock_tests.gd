@@ -93,6 +93,15 @@ func _init() -> void:
 	_check(profile["ammo"]["pistol"] == 100, "unspent ammo (40 of 90 taken) returns to the stock")
 	ARENA.end_run(main)
 	_check(profile["ammo"]["pistol"] == 100, "ending twice returns nothing more")
+	main.set_meta(&"web_run", {})
+	main.set_meta(&"medkits_from_shop", true)
+	main.set_meta(&"medkits", 0)
+	main.player.weapons[0].reserve = 40
+	profile["ammo"]["pistol"] = 60
+	profile["supplies"]["health"] = 2
+	ARENA.sync_stock(main)
+	_check(main.player.weapons[0].reserve == 100 and profile["ammo"]["pistol"] == 0, "ammo bought mid-run reaches the held weapon at once")
+	_check(int(main.get_meta(&"medkits")) == 2 and profile["supplies"]["health"] == 0, "medkits bought mid-run join the run")
 	MODE.restore(null, "")
 	main.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))

@@ -56,7 +56,7 @@ func _run() -> void:
 	menu.set("screen_kind", "pause")
 	menu.refresh()
 	await process_frame
-	_check(menu.shop == null, "no shop outside the main menu")
+	_check(is_instance_valid(menu.shop), "the shop shows in the pause menu too, for purchases during a run")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))
 	menu.free()
 	await process_frame
