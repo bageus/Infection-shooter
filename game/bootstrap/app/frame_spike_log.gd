@@ -202,7 +202,7 @@ func _rigid(tree: SceneTree) -> Array:
 	return [bodies.size(), awake, frozen, monitored, _top(kinds)]
 
 
-# Emitting particle systems by what owns them, as "total:owner=count,..." (top 3). The walk runs at most once a second.
+# Emitting particle systems by what owns them, as "total:owner=count,...|systems=visible/all|lights=visible/all" (top 3). The walk runs at most once a second.
 func _particles(tree: SceneTree) -> String:
 	if tree == null or tree.current_scene == null:
 		return "-"
@@ -211,15 +211,31 @@ func _particles(tree: SceneTree) -> String:
 	_particles_at = Time.get_ticks_msec()
 	var kinds := {}
 	var total := 0
+	var systems := 0 # every particle system, emitting or not, visible or not
+	var shown := 0
+	var idle := {} # visible but not emitting: what the F5 particle step hides for free
 	for node in tree.current_scene.find_children("*", "GeometryInstance3D", true, false):
-		if not (node is GPUParticles3D or node is CPUParticles3D) or not node.emitting or not node.is_visible_in_tree():
+		if not (node is GPUParticles3D or node is CPUParticles3D):
 			continue
-		total += 1
+		systems += 1
+		var visible_now: bool = node.is_visible_in_tree()
+		shown += 1 if visible_now else 0
+		if not visible_now:
+			continue
 		var owner_node := node.get_parent()
 		var script: Script = owner_node.get_script() if owner_node != null else null
 		var kind := script.resource_path.get_file().get_basename() if script != null else String(node.name).rstrip("0123456789@")
-		kinds[kind] = int(kinds.get(kind, 0)) + 1
-	_particles_text = "%d:%s" % [total, _top(kinds)]
+		if node.emitting:
+			total += 1
+			kinds[kind] = int(kinds.get(kind, 0)) + 1
+		else:
+			idle[kind] = int(idle.get(kind, 0)) + 1
+	var lights := 0
+	var lights_shown := 0
+	for node in tree.current_scene.find_children("*", "Light3D", true, false):
+		lights += 1
+		lights_shown += 1 if node.is_visible_in_tree() else 0
+	_particles_text = "%d:%s|systems=%d/%d|lights=%d/%d|idle=%s" % [total, _top(kinds), shown, systems, lights_shown, lights, _top(idle)]
 	return _particles_text
 
 

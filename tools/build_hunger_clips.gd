@@ -186,7 +186,7 @@ func _run() -> void:
 			return
 		_bake_synthetic()
 	_bake_extra()
-	if _frames.has("Crawl") and _frames.has("DeathForward"):
+	if _frames.has("Crawl") and _frames.has("FoursRun") and _frames.has("DeathForward"):
 		_bake_crawl_death()
 	var library := AnimationLibrary.new()
 	for clip_name: String in _frames:
@@ -651,7 +651,7 @@ func _bake_synthetic() -> void:
 
 
 # A crawler is already down: its death eases the crawl pose into the face-down pose that ends DeathForward,
-# lying where it crawled.
+# lying where it crawled. DeathFours does the same from the all-fours pose.
 func _bake_crawl_death() -> void:
 	var crawl: Dictionary = _frames["Crawl"][0]
 	var lying: Dictionary = (_frames["DeathForward"].back() as Dictionary).duplicate()
@@ -659,6 +659,12 @@ func _bake_crawl_death() -> void:
 	var start: Vector3 = crawl["HipsPosition"]
 	lying["HipsPosition"] = Vector3(start.x, position.y, start.z)
 	_add("DeathCrawl", _transition(crawl, lying, 0.7), false)
+	# Killed on all fours: it drops onto its belly from the pose it was running in, lying where it ran.
+	var fours: Dictionary = _frames["FoursRun"][0]
+	var down: Dictionary = lying.duplicate()
+	var fours_start: Vector3 = fours["HipsPosition"]
+	down["HipsPosition"] = Vector3(fours_start.x, position.y, fours_start.z)
+	_add("DeathFours", _transition(fours, down, 0.6), false)
 
 
 func _add(clip_name: String, frames: Array, loop: bool) -> void:

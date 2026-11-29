@@ -75,7 +75,7 @@ static func _show_coins(main: Node) -> void:
 	label.text = main.tr("webCoins").replace("%d", str(WALLET.coins()))
 
 
-## A new web run starts from the shop stock: bought and rented weapons (two free slots), ammo that fits,
+## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
 	MEDKITS.begin(main)
@@ -83,10 +83,23 @@ static func begin_run(main: Node) -> void:
 		return
 	var player: Node = main.get("player")
 	var profile := WALLET.profile()
-	for id in SHOP.take_run_weapons(profile):
-		player.call("pickup_weapon", SHOP.WEAPON_INDEX[id])
+	var loadout: Dictionary = player.call("export_loadout")
+	var slots: Array = []
+	for id: String in SHOP.take_run_slots(profile):
+		slots.append(int(SHOP.WEAPON_INDEX[id]))
+	while slots.size() < 3:
+		slots.append(-1)
+	loadout["slots"] = slots
+	player.call("import_loadout", loadout)
+	var taken := _stock_into_run(player, profile, {})
+	WALLET.mark_dirty()
+	main.set_meta(&"web_run", taken)
+
+
+## Puts shop stock into the live player: ammo that the held weapons can take, antidotes and armor up to their
+## maximum. `taken` records the ammo added per pack, so end_run can return what is unspent.
+static func _stock_into_run(player: Node, profile: Dictionary, taken: Dictionary) -> Dictionary:
 	var held: Array = player.call("carried_weapon_indices")
-	var taken := {}
 	for pack: String in SHOP.AMMO_WEAPONS:
 		var stock := int(profile["ammo"].get(pack, 0))
 		for index: int in SHOP.AMMO_WEAPONS[pack]:
@@ -95,7 +108,10 @@ static func begin_run(main: Node) -> void:
 				var baseline := int(gun.call("carried_ammo"))
 				var added := int(gun.call("add_reserve_ammo", stock))
 				profile["ammo"][pack] = stock - added
-				taken[pack] = [index, baseline, added]
+				if taken.has(pack):
+					taken[pack][2] += added
+				else:
+					taken[pack] = [index, baseline, added]
 				break
 	var syringes := mini(int(profile["supplies"].get("antidote", 0)), int(player.get("max_antidotes")) - int(player.get("antidotes")))
 	if syringes > 0 and bool(player.call("add_antidote", syringes)):
@@ -103,8 +119,19 @@ static func begin_run(main: Node) -> void:
 	while int(profile["supplies"].get("armor", 0)) > 0 and float(player.get("armor")) < float(player.get("max_armor")):
 		player.set("armor", minf(float(player.get("armor")) + SHOP.ARMOR_PLATE, float(player.get("max_armor"))))
 		profile["supplies"]["armor"] -= 1
+	return taken
+
+
+## Stock bought during a run goes straight into the live player, so the HUD shows it at once.
+static func sync_stock(main: Node) -> void:
+	if not main.has_meta(&"web_run"):
+		return
+	var player: Node = main.get("player")
+	if not is_instance_valid(player):
+		return
+	main.set_meta(&"web_run", _stock_into_run(player, WALLET.profile(), main.get_meta(&"web_run")))
+	MEDKITS.add_stock(main)
 	WALLET.mark_dirty()
-	main.set_meta(&"web_run", taken)
 
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.

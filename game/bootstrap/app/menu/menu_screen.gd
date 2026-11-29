@@ -22,6 +22,7 @@ var translations: Dictionary
 var modal: Control
 var buttons: Array[Button] = []
 var background: TextureRect
+var shade: TextureRect
 var content_scroll: ScrollContainer
 var content: VBoxContainer
 var footer: Label
@@ -62,7 +63,7 @@ func _ready() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := TextureRect.new()
+	shade = TextureRect.new()
 	shade.texture = STYLE.gradient(Color("080b0edd"), Color("080b0e00"))
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,7 +119,7 @@ func refresh() -> void:
 		remove_child(shop)
 		shop.queue_free()
 	shop = null
-	if shop_enabled and screen_kind == "main":
+	if shop_enabled and screen_kind in ["main", "pause"]:
 		shop = WEB_SHOP.new()
 		add_child(shop)
 		shop.setup(self)
@@ -145,24 +146,14 @@ func _build_content() -> void:
 	content.add_child(spacer)
 	match screen_kind:
 		"main":
+			# Continue exists only when a save can be resumed, and then it sits on top; no space is kept otherwise.
+			if not CHECKPOINT.resume_map().is_empty():
+				_add_button("continue", "continue")
 			_add_button("new", "briefing")
-			if shop_enabled and FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
+			if FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
 				_add_button("tutorialButton", "tutorial")
-			var can_continue := not CHECKPOINT.resume_map().is_empty()
-			var disabled_continue := _add_button("continue", "continue", not can_continue)
-			disabled_continue.tooltip_text = "" if can_continue else text("noSave")
-			var row := HBoxContainer.new()
-			content.remove_child(disabled_continue)
-			content.add_child(row)
-			disabled_continue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(disabled_continue)
-			var no_save := STYLE.label(text("noSave"), roundi(10 * factor))
-			no_save.name = "NoSave"
-			no_save.visible = not can_continue
-			no_save.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			no_save.add_theme_color_override("font_color", STYLE.MUTED)
-			row.add_child(no_save)
 			if OS.is_debug_build(): _add_button("loadMap", "load_map") # Planner only; release exports have none
+			if OS.is_debug_build(): _add_button("modeWeb" if PLATFORM.detect_id() == "yandex" else "modeDesktop", "toggle_platform") # Shows the current mode
 			_add_button("settings", "settings")
 			_add_button("about", "about")
 			_add_button("aboutUs", "about_us")
@@ -306,17 +297,24 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The pause menu leaves its bottom part clear for the in-game HUD, where bought stock shows at once.
+const HUD_RESERVE := 0.28
+
 func _layout() -> void:
 	if content == null:
 		return
+	var reserve := HUD_RESERVE if screen_kind == "pause" else 0.0
+	background.anchor_bottom = 1.0 - reserve
+	shade.anchor_bottom = 1.0 - reserve
+	var h := size.y * (1.0 - reserve)
 	content_scroll.position = Vector2(size.x * 0.06, size.y * 0.10)
-	content_scroll.size = Vector2(minf(400, size.x * 0.43), size.y * 0.80)
+	content_scroll.size = Vector2(minf(400, size.x * 0.43), h * 0.80)
 	if is_instance_valid(shop):
-		var left := content_scroll.position.x + content_scroll.size.x + 24.0
+		var left := content_scroll.position.x + content_scroll.size.x + 10.0
 		shop.position = Vector2(left, size.y * 0.05)
-		shop.size = Vector2(maxf(size.x - left - size.x * 0.02, 320.0), size.y * 0.90)
-	footer.position = Vector2(size.x * 0.06, size.y * 0.94)
-	keyboard.position = Vector2(size.x - keyboard.get_minimum_size().x - size.x * 0.04, size.y * 0.94)
+		shop.size = Vector2(maxf(size.x - left - size.x * 0.02, 320.0), h * 0.90)
+	footer.position = Vector2(size.x * 0.06, h * 0.94)
+	keyboard.position = Vector2(size.x - keyboard.get_minimum_size().x - size.x * 0.04, h * 0.94)
 	keyboard.visible = size.x >= 1000
 
 

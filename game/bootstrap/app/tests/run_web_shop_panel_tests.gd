@@ -38,6 +38,7 @@ func _run() -> void:
 	menu.refresh()
 	await process_frame
 	_check(is_instance_valid(menu.shop), "the shop shows on the main menu")
+	WALLET.profile()["coins"] = 0 # debug builds grant 1,000,000 on the first shop; this test starts poor
 	var all: Array[Button] = []
 	_buttons(menu.shop, all)
 	var pistol_pack := all.filter(func(b: Button) -> bool: return b.text.contains("80"))
@@ -55,7 +56,7 @@ func _run() -> void:
 	menu.set("screen_kind", "pause")
 	menu.refresh()
 	await process_frame
-	_check(menu.shop == null, "no shop outside the main menu")
+	_check(is_instance_valid(menu.shop), "the shop shows in the pause menu too, for purchases during a run")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))
 	menu.free()
 	await process_frame
