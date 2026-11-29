@@ -1,4 +1,5 @@
 extends RefCounted
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const B := preload("res://game/features/infection/public/mutation_balance.gd")
 ## Applies the four active mutation families; progression stays in infection.
 const STRIKE_REACH := 3.0
@@ -58,11 +59,11 @@ func tick(delta: float) -> void:
 			for enemy in host._enemies_near(host.player.global_position, B.value(id, "radius")):
 				if _claw_visual <= 0.0:
 					host.vfx.claw_slash(enemy)
-				enemy.call("take_damage", B.value(id, "damage") * elapsed)
+				CREDIT.hit(enemy, &"skill", B.value(id, "damage") * elapsed)
 		elif id == "storm_pulse":
 			# Integrate damage continuously: exactly 40/s, independent of FPS.
 			for enemy in host._enemies_near(host.player.global_position, B.value(id, "radius")):
-				enemy.call("take_damage", B.value(id, "damage") * elapsed)
+				CREDIT.hit(enemy, &"skill", B.value(id, "damage") * elapsed)
 				if float(effect.elapsed) <= 0.0:
 					enemy.call("apply_blast_stun", B.value("storm_pulse", "stun"), 1.0)
 			effect.elapsed = float(effect.elapsed) - elapsed
@@ -90,7 +91,7 @@ func _blood(id: String, level: int) -> void:
 			enemy.call("apply_blast_stun", B.value(id, "stun"), 1.0)
 		if infected:
 			enemy.call("apply_skill_infection", B.value(id, "duration"), B.value(id, "dps"))
-		enemy.call("take_damage", damage)
+		CREDIT.hit(enemy, &"skill", damage)
 	if infected:
 		host._skill_effect(id, B.value(id, "duration"))
 
@@ -109,7 +110,7 @@ func _discharge(level: int) -> void:
 		points.append(origin)
 		if level == 3:
 			current.call("apply_blast_stun", B.value(id, "stun"), 1.0)
-		current.call("take_damage", B.value(id, "damage"))
+		CREDIT.hit(current, &"skill", B.value(id, "damage"))
 		var next: Node3D
 		for candidate in host._enemies_near(origin, B.value(id, "chain"), true):
 			if candidate != current:
@@ -135,7 +136,7 @@ func _strike(level: int) -> void:
 		_push(enemy, forward, B.value(id, "push"))
 		if level == 3:
 			enemy.call("apply_blast_stun", B.value(id, "stun"), 1.0)
-		enemy.call("take_damage", B.value(id, "damage"))
+		CREDIT.hit(enemy, &"skill", B.value(id, "damage"))
 		struck = true
 	if struck:
 		host.vfx.heavy_hit()
@@ -188,7 +189,7 @@ func _dash() -> void:
 		_dash_struck[id] = true
 		var side: float = (enemy.global_position - host.player.global_position).dot(right)
 		_push(enemy, right if side >= 0.0 else -right, B.value("predator_dash", "push"))
-		enemy.call("take_damage", B.value("predator_dash", "damage"))
+		CREDIT.hit(enemy, &"skill", B.value("predator_dash", "damage"))
 
 
 func _push(enemy: Node3D, direction: Vector3, distance: float) -> void:

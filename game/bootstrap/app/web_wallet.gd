@@ -70,6 +70,13 @@ static func price(enemy_kind: String) -> int:
 	return int(PRICES.get(enemy_kind, 1))
 
 
+## Adds bonus coins (milestones, melee, abilities); the kill price goes through add_kill.
+static func add_coins(amount: int) -> void:
+	_load()
+	_profile["coins"] = int(_profile["coins"]) + amount
+	_dirty = true
+
+
 ## Pays the kill of `enemy_kind`; returns the new total.
 static func add_kill(enemy_kind: String) -> int:
 	_load()

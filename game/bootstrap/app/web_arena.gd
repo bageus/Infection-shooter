@@ -10,6 +10,9 @@ const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const POOL := preload("res://game/bootstrap/app/web_arena_pool.gd")
 const WAVE_LOOT := preload("res://game/bootstrap/app/web_wave_loot.gd")
 const MEDKITS := preload("res://game/bootstrap/app/web_medkits.gd")
+const REWARDS := preload("res://game/bootstrap/app/web_rewards.gd")
+const COIN_HUD := preload("res://game/bootstrap/app/web_coin_hud.gd")
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const LEVEL_CAPTION := preload("res://game/bootstrap/app/level_caption.gd")
 
 
@@ -40,10 +43,33 @@ static func _watch_kills(enemy: Node, main: Node) -> void:
 
 
 static func _paid(position: Vector3, _excluded: Array, _death_id: int, enemy: Node, main: Node) -> void:
-	if MAP_MODE.is_web():
-		main.set_meta(&"web_last_kill", position)
-		WALLET.add_kill(_kind(enemy.scene_file_path))
-		_show_coins(main)
+	if not MAP_MODE.is_web():
+		return
+	main.set_meta(&"web_last_kill", position)
+	var kind := _kind(enemy.scene_file_path)
+	var hud := _hud(main)
+	for bonus in stats(main).record_kill(kind, WALLET.price(kind), str(enemy.get_meta(CREDIT.META, ""))):
+		WALLET.add_coins(int(bonus["coins"]))
+		hud.reward(int(bonus["coins"]), _caption(main, bonus))
+	WALLET.add_kill(kind)
+	hud.sync(WALLET.coins())
+
+
+## What a bonus popup says under its coins.
+static func _caption(main: Node, bonus: Dictionary) -> String:
+	match str(bonus["kind"]):
+		"melee":
+			return main.tr("webRewardMelee")
+		"skill":
+			return main.tr("webRewardSkill").replace("%d", str(REWARDS.SKILL_BATCH))
+	return main.tr("webRewardKills").replace("%d", str(bonus["at"]))
+
+
+## The run's kill stats and bonus coins, created with the first kill.
+static func stats(main: Node) -> RefCounted:
+	if not main.has_meta(&"web_stats"):
+		main.set_meta(&"web_stats", REWARDS.new())
+	return main.get_meta(&"web_stats")
 
 
 static func _kind(scene_path: String) -> String:
@@ -53,26 +79,19 @@ static func _kind(scene_path: String) -> String:
 	return "hunger"
 
 
-## Coin counter in the top right corner, created on first use.
+## The coin balance and reward popups, created on first use and synced to the wallet.
+static func _hud(main: Node) -> CanvasLayer:
+	if main.has_meta(&"web_coins_label"):
+		return main.get_meta(&"web_coins_label")
+	var hud: CanvasLayer = COIN_HUD.new()
+	main.add_child(hud)
+	hud.start(WALLET.coins())
+	main.set_meta(&"web_coins_label", hud)
+	return hud
+
+
 static func _show_coins(main: Node) -> void:
-	var label: Label = main.get_meta(&"web_coins_label") if main.has_meta(&"web_coins_label") else null
-	if label == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 50
-		label = Label.new()
-		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		label.offset_left = -240.0
-		label.offset_top = 12.0
-		label.offset_right = -16.0
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size", 24)
-		label.add_theme_constant_override("outline_size", 6)
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		layer.add_child(label)
-		main.add_child(layer)
-		main.set_meta(&"web_coins_label", label)
-	label.text = main.tr("webCoins").replace("%d", str(WALLET.coins()))
+	_hud(main).sync(WALLET.coins())
 
 
 ## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
