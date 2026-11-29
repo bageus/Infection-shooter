@@ -27,6 +27,8 @@ var values: Dictionary = DEFAULTS.duplicate()
 
 
 func load_settings() -> void:
+	# The web build starts on green blood but the player can switch it (a saved choice wins below).
+	values.blood_green = PLATFORM.detect_id() == "yandex"
 	var config := ConfigFile.new()
 	if config.load(FILE) != OK:
 		return
@@ -41,6 +43,8 @@ func load_settings() -> void:
 		var old_level := int(values.blood_level)
 		values.blood_green = old_level == 0
 		values.blood_level = BLOOD_LEVEL.MEDIUM if old_level == 0 else clampi(old_level - 1, BLOOD_LEVEL.LOW, BLOOD_LEVEL.COUNT - 1)
+		if PLATFORM.detect_id() == "yandex":
+			values.blood_green = true
 	values.window_mode = clampi(values.window_mode, 0, 1)
 	if values.resolution != "auto" and DISPLAY.CATALOG.parse(values.resolution) == Vector2i.ZERO:
 		values.resolution = DISPLAY.CATALOG.DEFAULT
@@ -51,8 +55,6 @@ func load_settings() -> void:
 	values.blood_style = clampi(values.blood_style, 0, 1)
 	values.blood_level = clampi(values.blood_level, 0, BLOOD_LEVEL.COUNT - 1)
 	values.blood_green = bool(values.blood_green)
-	if PLATFORM.detect_id() == "yandex":
-		BLOOD_LEVEL.force_green()
 	if BLOOD_LEVEL.forced_green:
 		values.blood_green = true
 	values.effects_quality = clampi(values.effects_quality, 0, EFFECTS_QUALITY.COUNT - 1)
