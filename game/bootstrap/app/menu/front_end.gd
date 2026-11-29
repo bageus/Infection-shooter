@@ -1,6 +1,7 @@
 extends Control
 
 const CHECKPOINT := preload("res://game/bootstrap/app/checkpoint_progress.gd")
+const PLATFORM := preload("res://game/infrastructure/platform/public/platform.gd")
 const LEVEL_CHAIN := preload("res://game/bootstrap/app/level_chain.gd")
 const ARENAS := preload("res://game/bootstrap/app/web_arena_pool.gd")
 const SFX := preload("res://game/core/audio/public/sound_events.gd")
@@ -53,6 +54,10 @@ func _action(action: String) -> void:
 		return
 	if action == "start":
 		CHECKPOINT.clear()
+	if action == "toggle_platform":
+		PLATFORM.debug_id = "desktop" if PLATFORM.detect_id() == "yandex" else "yandex"
+		get_tree().reload_current_scene()
+		return
 	match action:
 		"tutorial":
 			_loading = true

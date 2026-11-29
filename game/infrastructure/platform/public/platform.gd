@@ -12,7 +12,13 @@ var adapter: RefCounted = BASE.new()
 var _ad_open := false
 
 
+## Debug builds only: the main menu sets this to check the web and desktop menus without a rebuild.
+static var debug_id := ""
+
+
 static func detect_id() -> String:
+	if OS.is_debug_build() and not debug_id.is_empty():
+		return debug_id
 	if OS.has_feature("yandex"):
 		return "yandex"
 	return "itch" if OS.has_feature("itch") else "desktop"
