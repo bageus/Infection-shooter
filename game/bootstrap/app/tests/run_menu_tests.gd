@@ -24,7 +24,7 @@ func _run() -> void:
 	await process_frame
 	var menu: Control = frontend.get_node("Menu")
 	_check(menu.get("screen_kind") == "main" and not paused, "entry opens main menu")
-	_check(menu.get("buttons")[2].disabled, "campaign continue is unavailable without a save")
+	_check(menu.get("buttons")[0].name != "Continue", "continue is hidden without a save, and reserves no space")
 	var title_area := menu.get("content").get_child(0) as Control
 	_check(title_area.size.y >= (title_area.get_child(0) as Label).get_minimum_size().y, "condensed title reserves both lines without overlap")
 	var event := InputEventKey.new()
@@ -32,7 +32,7 @@ func _run() -> void:
 	event.keycode = KEY_DOWN
 	menu.call("_input", event)
 	menu.call("_input", event)
-	_check(root.gui_get_focus_owner() == menu.get("buttons")[3], "keyboard skips unavailable continue")
+	_check(root.gui_get_focus_owner() == menu.get("buttons")[2], "keyboard moves down past new and tutorial")
 	menu.call("activate", "settings")
 	await process_frame
 	var dialog: Control = menu.get("modal")

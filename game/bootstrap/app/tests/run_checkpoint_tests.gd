@@ -77,8 +77,7 @@ func _run() -> void:
 	current_scene = frontend
 	await process_frame
 	var menu: Control = frontend.get_node("Menu")
-	_check(not menu.get("buttons")[1].disabled, "Continue is enabled once a checkpoint is passed")
-	_check(menu.get("buttons")[1].tooltip_text == "", "An enabled Continue has no no-save tooltip")
+	_check(menu.get("buttons")[0].name == "Continue" and not menu.get("buttons")[0].disabled, "Continue shows on top once a checkpoint is passed")
 	frontend.queue_free()
 	await process_frame
 

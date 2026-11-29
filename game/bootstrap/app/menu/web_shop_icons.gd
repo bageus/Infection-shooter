@@ -18,8 +18,8 @@ const REGIONS := {
 	"minigun": Rect2(64, 250, 400, 222),
 	"launcher": Rect2(656, 10, 470, 240),
 	# ammo packs, keyed "ammo_<pack>"
-	"ammo_pistol": Rect2(656, 724, 148, 136),
-	"ammo_uzi": Rect2(328, 40, 226, 194),
+	"ammo_pistol": Rect2(328, 40, 226, 194),
+	"ammo_uzi": Rect2(656, 724, 148, 136),
 	"ammo_shotgun": Rect2(856, 708, 190, 150),
 	"ammo_rifle": Rect2(460, 688, 140, 176),
 	"ammo_sniper": Rect2(1212, 24, 306, 210),

@@ -16,6 +16,7 @@ static var _profile := SHOP.new_profile() ## coins, ammo, supplies and weapons o
 static var _beaten: Array[String] = []
 static var _dirty := false
 static var _saved_at := 0.0
+static var _debug_granted := false
 
 
 static func reset_cache() -> void:
@@ -48,6 +49,16 @@ static func coins() -> int:
 static func profile() -> Dictionary:
 	_load()
 	return _profile
+
+
+## Debug builds get 1,000,000 coins for testing, once per run of the game.
+static func grant_debug_coins() -> void:
+	if not OS.is_debug_build() or _debug_granted:
+		return
+	_debug_granted = true
+	_load()
+	_profile["coins"] = 1000000
+	mark_dirty()
 
 
 static func mark_dirty() -> void:
