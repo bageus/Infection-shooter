@@ -56,6 +56,9 @@ func configure_world(container: Node3D, impacts: Node) -> void:
 func _ready() -> void:
 	_configure_emitter(_jet, jet_count, jet_lifetime, 8.0, 11.0, 10.0, 0.12, 0.55)
 	_configure_emitter(_mist, mist_count, mist_lifetime, 2.0, 4.0, 34.0, 0.32, 0.42)
+	# A visible idle particle system still costs frame time, and every extinguisher on the map owns two.
+	_jet.visible = false
+	_mist.visible = false
 	set_physics_process(false)
 
 
@@ -110,6 +113,8 @@ func start(hit_point: Vector3, bullet_direction: Vector3) -> void:
 	# With the sheet jet on the nozzle the particle jet would double it up;
 	# a thinner mist still drifts off the stream.
 	var sheet := ATLASES.available(ATLASES.EXTINGUISHER_SPRAY)
+	_jet.visible = true
+	_mist.visible = true
 	_jet.emitting = not sheet
 	_mist.emitting = true
 	_mist.amount_ratio = 0.35 if sheet else 1.0
