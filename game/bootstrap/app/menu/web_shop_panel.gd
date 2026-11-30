@@ -25,7 +25,7 @@ const COIN_ICON_WIDTH := 18
 const TITLE_HEIGHT := 34.0
 const INFO_HEIGHT := 30.0
 ## Every card's button zone is two fixed-height places pinned to the card's bottom, so buttons line up in each row.
-const BUTTON_HEIGHT := 32.0
+const BUTTON_HEIGHT := 36.0
 ## A rentable weapon shows its rent button instead of the buy button every other period.
 const RENT_PERIOD := 20.0
 ## Width of the right-hand column holding the slot number, the same in every loadout cell.
@@ -294,14 +294,14 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	_apply_rent_phase()
 
 
-## The card's button zone: two fixed-height places at the bottom, the first offer on top, the second (ad or rent)
-## under it. A missing second offer leaves its place empty, so nothing moves up and the first row of buttons
-## has the same height on every card of a grid row.
+## The card's button zone: two equal places side by side at the bottom, the purchase on the left, the second
+## offer (ad) on the right. A missing second offer leaves its place empty, so every button of a grid row is
+## at the same height.
 func _offer_buttons(column: Control, first: Control, second: Control) -> void:
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(filler)
-	var stack := VBoxContainer.new()
+	var stack := HBoxContainer.new() # both offers on one line, each in its own half of the card
 	stack.add_theme_constant_override("separation", 4)
 	column.add_child(stack)
 	stack.add_child(_place(first))
@@ -322,14 +322,14 @@ func _place(content: Control) -> Control:
 ## A purchase price is the coin icon in front of the number; `suffix` (the rent button's caption) goes after it.
 func _coin_button(price: int, buy: Callable, suffix := "") -> Button:
 	var button := _button("", buy, price > 0)
-	_icon_caption(button, "coin", COIN_ICON_WIDTH, str(price) + ("  " + suffix if not suffix.is_empty() else ""))
+	_icon_caption(button, "coin", COIN_ICON_WIDTH, str(price), suffix)
 	return button
 
 
 ## The icon and the caption as one group in the middle of the button (a Button's own icon cannot be centred
 ## beside its text). The caption is kept in the "caption" meta for lookups.
-func _icon_caption(button: Button, icon_id: String, icon_width: int, caption: String) -> void:
-	button.set_meta("caption", caption)
+func _icon_caption(button: Button, icon_id: String, icon_width: int, caption: String, sub := "") -> void:
+	button.set_meta("caption", caption + (" " + sub if not sub.is_empty() else ""))
 	var group := HBoxContainer.new()
 	group.alignment = BoxContainer.ALIGNMENT_CENTER
 	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -345,8 +345,21 @@ func _icon_caption(button: Button, icon_id: String, icon_width: int, caption: St
 	var label := STYLE.label(caption.to_upper(), 11)
 	label.add_theme_color_override("font_color", Color.WHITE if icon_id == "ad" else STYLE.INK)
 	group.add_child(label)
-	button.add_child(group)
-	group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var content: Control = group
+	if not sub.is_empty():
+		# The rent button: coin and price on the first line, the caption under them.
+		var lines := VBoxContainer.new()
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_theme_constant_override("separation", 0)
+		lines.add_child(group)
+		var note := STYLE.label(sub.to_upper(), 9)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.add_theme_color_override("font_color", STYLE.MUTED)
+		lines.add_child(note)
+		content = lines
+	button.add_child(content)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## Buy and rent share one place on a rentable weapon's card; the rotation shows one of them.
