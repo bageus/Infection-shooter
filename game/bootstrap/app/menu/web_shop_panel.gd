@@ -295,8 +295,8 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 
 
 ## The card's button zone: two equal places side by side at the bottom, the purchase on the left, the second
-## offer (ad) on the right. A missing second offer leaves its place empty, so every button of a grid row is
-## at the same height.
+## offer (ad) on the right. Without a second offer the purchase button fills the card's width; the height is
+## fixed, so every button of a grid row is at the same height.
 func _offer_buttons(column: Control, first: Control, second: Control) -> void:
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -305,7 +305,8 @@ func _offer_buttons(column: Control, first: Control, second: Control) -> void:
 	stack.add_theme_constant_override("separation", 4)
 	column.add_child(stack)
 	stack.add_child(_place(first))
-	stack.add_child(_place(second))
+	if second != null: # with no second offer the purchase button takes the whole card width
+		stack.add_child(_place(second))
 
 
 ## A fixed-height place; the control (or nothing) fills it.
