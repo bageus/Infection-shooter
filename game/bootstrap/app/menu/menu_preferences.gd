@@ -28,7 +28,7 @@ var values: Dictionary = DEFAULTS.duplicate()
 
 func load_settings() -> void:
 	# The web build starts on green blood but the player can switch it (a saved choice wins below).
-	values.blood_green = PLATFORM.detect_id() == "yandex"
+	values.blood_green = store_web()
 	var config := ConfigFile.new()
 	if config.load(FILE) != OK:
 		return
@@ -43,7 +43,7 @@ func load_settings() -> void:
 		var old_level := int(values.blood_level)
 		values.blood_green = old_level == 0
 		values.blood_level = BLOOD_LEVEL.MEDIUM if old_level == 0 else clampi(old_level - 1, BLOOD_LEVEL.LOW, BLOOD_LEVEL.COUNT - 1)
-		if PLATFORM.detect_id() == "yandex":
+		if store_web():
 			values.blood_green = true
 	values.window_mode = clampi(values.window_mode, 0, 1)
 	if values.resolution != "auto" and DISPLAY.CATALOG.parse(values.resolution) == Vector2i.ZERO:
@@ -130,10 +130,28 @@ func reset() -> void:
 	bindings.reset()
 
 
+## Yandex and itch are one store profile: the same settings rows and the same forced options.
+static func store_web() -> bool:
+	return PLATFORM.detect_id() in ["yandex", "itch"]
+
+
+## Store builds have no row for these: they are always on, whatever a saved file says.
+static func apply_store_rules(settings: Dictionary) -> void:
+	settings.active_medkits = true
+	settings.enemy_health_bars = true
+	settings.camera_shake = true
+	settings.post_fx = true
+	settings.bullet_impact_smoke = true
+	settings.hide_unseen_props = true
+	settings.dust = true
+
+
 ## Applies the settings to the running game, not just the menu: master
 ## volume (the default 0.4 keeps the authored mix at 0 dB, up to +6 dB),
 ## sound on/off and the 3D scene brightness.
 func apply_to_game(tree: SceneTree, display_user_action: bool = false) -> void:
+	if store_web():
+		apply_store_rules(values)
 	if tree != null:
 		DISPLAY.apply_to(tree.root, values, display_user_action)
 	bindings.apply()
@@ -182,7 +200,7 @@ func apply_to_game(tree: SceneTree, display_user_action: bool = false) -> void:
 	if scene != null and scene.has_method("set_enemy_health_bars_enabled"):
 		scene.call("set_enemy_health_bars_enabled", bool(values.enemy_health_bars))
 	if scene != null and scene.has_method("set_perf_counters_enabled"):
-		scene.call("set_perf_counters_enabled", bool(values.show_fps), bool(values.show_enemy_count))
+		scene.call("set_perf_counters_enabled", OS.is_debug_build() and bool(values.show_fps), OS.is_debug_build() and bool(values.show_enemy_count))
 	if scene != null and scene.has_method("set_blood_level"):
 		scene.call("set_blood_level", int(values.blood_level), int(values.blood_style) == 1)
 	if scene != null and scene.has_method("set_walk_tuning"):
