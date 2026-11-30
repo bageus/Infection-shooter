@@ -18,6 +18,7 @@ var worst_msec := 0.0
 var _window_worst := 0.0
 var _window_age := 0.0
 var _resources := 0
+var _census_at := 0
 var _nodes := 0
 var _path := PATH
 var _rigid_bodies: Array = []
@@ -67,6 +68,7 @@ func _tick(delta: float, tree: SceneTree) -> bool:
 		_window_worst = 0.0
 	_window_worst = maxf(_window_worst, msec)
 	_average(delta, msec, tree)
+	_census(tree)
 	var resources := int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	# Counting every body costs about 2 ms, so it runs every 10th physics frame; a jump is still seen within 10 frames.
@@ -232,6 +234,31 @@ func _rigid(tree: SceneTree) -> Array:
 
 
 # Emitting particle systems by what owns them, as "total:owner=count,...|systems=visible/all|lights=visible/all" (top 3). The walk runs at most once a second.
+## Every 15 s: live Decals, their distinct textures and SubViewports, to tie VRAM growth (tex=) to a source.
+func _census(tree: SceneTree) -> void:
+	var now := Time.get_ticks_msec()
+	if tree == null or tree.current_scene == null or now - _census_at < 15000:
+		return
+	_census_at = now
+	var decals := 0
+	var textures := {}
+	for node in tree.current_scene.find_children("*", "Decal", true, false):
+		decals += 1
+		for texture: Texture2D in [node.texture_albedo, node.texture_normal, node.texture_emission]:
+			if texture != null:
+				textures[texture.get_rid()] = true
+	var views := 0
+	var pixels := 0
+	for node in tree.root.find_children("*", "SubViewport", true, false):
+		views += 1
+		pixels += node.size.x * node.size.y
+	var file := FileAccess.open(_path, FileAccess.READ_WRITE if FileAccess.file_exists(_path) else FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_line("# census t=%.1fs decals=%d decal_textures=%d subviewports=%d viewport_px=%d tex=%dMiB" % [now / 1000.0, decals, textures.size(), views, pixels, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0)])
+
+
 func _particles(tree: SceneTree) -> String:
 	if tree == null or tree.current_scene == null:
 		return "-"
