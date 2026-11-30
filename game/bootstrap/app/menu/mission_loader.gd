@@ -54,8 +54,14 @@ var _low_memory := false
 var _closed := false
 
 
+## Off for now: set true to show the wishlist link on the loading screen again.
+const SHOW_STEAM_LINK := false
+
+
 ## A wishlist link on platforms that promote the Steam release.
 func _add_steam_link(column: VBoxContainer) -> void:
+	if not SHOW_STEAM_LINK:
+		return
 	var campaign := CAMPAIGN.new()
 	campaign.load_file()
 	var url := campaign.steam_promo_url(PLATFORM.detect_id())

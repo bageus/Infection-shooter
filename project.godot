@@ -15,6 +15,7 @@ config/version="0.1.0.0"
 run/main_scene="res://game/bootstrap/app/menu/front_end.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/icons/game_icon_256.png"
+boot_splash/image="res://assets/Godot loading.png"
 
 [autoload]
 
