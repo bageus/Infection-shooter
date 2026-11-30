@@ -35,8 +35,8 @@ func _steam_button(screen: Control) -> Button:
 func _run() -> void:
 	var config := CONFIG.new()
 	config.load_file()
-	_check(config.shows_ads("yandex") and not config.shows_ads("itch") and not config.shows_ads("desktop"), "only yandex shows ads")
-	_check(config.steam_promo_url("yandex").begins_with("https://") and config.steam_promo_url("itch") == "", "only yandex promotes Steam")
+	_check(config.shows_ads("yandex") and config.shows_ads("itch") and not config.shows_ads("desktop"), "yandex and itch show ads, desktop does not")
+	_check(config.steam_promo_url("yandex").begins_with("https://") and config.steam_promo_url("itch") == config.steam_promo_url("yandex"), "yandex and itch promote Steam")
 	var frontend := FRONT.instantiate()
 	root.add_child(frontend)
 	current_scene = frontend

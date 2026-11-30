@@ -17,10 +17,11 @@ func _check(ok: bool, what: String) -> void:
 func _init() -> void:
 	var config := CONFIG.new()
 	_check(config.load_file(), "shipped config loads")
-	_check(config.mode("itch") == "campaign" and config.levels("itch").size() == 3, "itch is a short campaign")
+	_check(config.mode("itch") == "endless" and config.levels("itch") == ["tutorial", "endless"], "itch matches yandex: tutorial plus endless")
+	_check(config.shows_ads("itch") and config.steam_promo_url("itch") == config.steam_promo_url("yandex") and config.steam_promo_url("itch") != "", "itch has the same ads and Steam link as yandex")
 	_check(config.mode("yandex") == "endless" and config.levels("yandex") == ["tutorial", "endless"], "yandex is tutorial plus endless")
 	_check(config.levels("unknown") == config.levels("desktop"), "unknown platform falls back to desktop")
-	_check(config.endless_level("yandex") == "endless" and config.endless_level("itch") == "", "only the endless platform has an endless level")
+	_check(config.endless_level("yandex") == "endless" and config.endless_level("itch") == "endless", "yandex and itch have the endless level")
 	_check(config.map_paths("yandex") == ["res://content/levels/tutorial.json", "res://content/levels/endless.json"], "map paths follow the level list")
 	_check(config.first_shipped_map("yandex") == "", "no shipped map yet, the default map plays")
 	_check(PLATFORM.detect_id() == "desktop", "editor run is desktop")

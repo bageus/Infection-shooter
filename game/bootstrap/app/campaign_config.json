@@ -11,12 +11,13 @@
       ]
     },
     "itch": {
-      "mode": "campaign",
+      "mode": "endless",
       "levels": [
         "tutorial",
-        "level_1",
-        "level_2"
-      ]
+        "endless"
+      ],
+      "steam_promo": true,
+      "ads": true
     },
     "yandex": {
       "mode": "endless",
