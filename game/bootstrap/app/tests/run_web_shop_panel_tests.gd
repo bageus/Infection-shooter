@@ -41,7 +41,7 @@ func _run() -> void:
 	WALLET.profile()["coins"] = 0 # debug builds grant 1,000,000 on the first shop; this test starts poor
 	var all: Array[Button] = []
 	_buttons(menu.shop, all)
-	var pistol_pack := all.filter(func(b: Button) -> bool: return b.text.contains("80"))
+	var pistol_pack := all.filter(func(b: Button) -> bool: return str(b.get_meta("caption", b.text)).contains("80"))
 	_check(not pistol_pack.is_empty(), "the pistol pack costs 80")
 	pistol_pack[0].pressed.emit()
 	_check(WALLET.profile()["ammo"].is_empty(), "too few coins: nothing is bought")
@@ -50,7 +50,7 @@ func _run() -> void:
 	await process_frame
 	all.clear()
 	_buttons(menu.shop, all)
-	all.filter(func(b: Button) -> bool: return b.text.contains("80"))[0].pressed.emit()
+	all.filter(func(b: Button) -> bool: return str(b.get_meta("caption", b.text)).contains("80"))[0].pressed.emit()
 	await process_frame
 	_check(WALLET.profile()["ammo"].get("pistol", 0) == 60 and WALLET.coins() == 420, "the pack is bought: +60 ammo, -80 coins")
 	menu.set("screen_kind", "pause")
