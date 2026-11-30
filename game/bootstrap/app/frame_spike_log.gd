@@ -5,6 +5,7 @@ extends RefCounted
 const PATH := "user://frame_spikes.log"
 const SPIKE_MSEC := 40.0
 const WINDOW_SEC := 5.0
+const AVG_SEC := 1.0 # every frame, not only slow ones, goes into this one-line average
 const WAKE_JUMP := 300 # awake bodies gained in one frame that is logged even when the frame itself was short
 const LOAD_JUMP := 20 # resources created in one frame that get an explicit "loads" marker
 const SPAWN_JUMP := 50 # nodes created in one frame that get an explicit "spawns" marker
@@ -30,6 +31,11 @@ var _script_last := 0
 var _script_seen := {}
 var _measuring := false
 var _last_usec := 0 # wall clock of the previous tick: the engine caps delta, so a real stall only shows here
+var _avg_age := 0.0
+var _avg_frames := 0
+var _avg_msec := 0.0
+var _avg_process := 0.0
+var _avg_physics := 0.0
 var _self_usec := 0 # what this logger itself cost last frame, so the overlay is not blamed on the game
 
 
@@ -60,6 +66,7 @@ func _tick(delta: float, tree: SceneTree) -> bool:
 		_window_age = 0.0
 		_window_worst = 0.0
 	_window_worst = maxf(_window_worst, msec)
+	_average(delta, msec, tree)
 	var resources := int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	# Counting every body costs about 2 ms, so it runs every 10th physics frame; a jump is still seen within 10 frames.
@@ -91,6 +98,27 @@ func _tick(delta: float, tree: SceneTree) -> bool:
 	_resources = resources
 	_nodes = nodes
 	return logged
+
+
+## Slow-frame rows say what a spike cost, not what a normal frame costs; this line per second covers every frame,
+## so F5 modes can be compared without the bias of logging only the slow ones.
+func _average(delta: float, msec: float, tree: SceneTree) -> void:
+	_avg_frames += 1
+	_avg_msec += msec
+	_avg_process += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	_avg_physics += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	_avg_age += delta
+	if _avg_age < AVG_SEC or _avg_frames == 0:
+		return
+	var file := FileAccess.open(_path, FileAccess.READ_WRITE if FileAccess.file_exists(_path) else FileAccess.WRITE)
+	if file != null:
+		file.seek_end()
+		file.store_line("# avg t=%.1fs probe=%d frames=%d frame=%.1fms process=%.1f physics=%.1f enemies=%d chasing=%d" % [Time.get_ticks_msec() / 1000.0, probe_mode, _avg_frames, _avg_msec / _avg_frames, _avg_process / _avg_frames, _avg_physics / _avg_frames, tree.get_nodes_in_group("infected_alive").size() if tree != null else 0, _enemy_states(tree)[1] if tree != null else 0])
+	_avg_age = 0.0
+	_avg_frames = 0
+	_avg_msec = 0.0
+	_avg_process = 0.0
+	_avg_physics = 0.0
 
 
 func summary() -> String:

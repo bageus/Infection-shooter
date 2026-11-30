@@ -18,6 +18,10 @@ func _initialize() -> void:
 	_check(text.contains("frame=120ms") and text.contains("resources=") and text.contains("rigid=") and text.contains("awake=") and text.contains("frozen=") and text.contains("monitored=") and text.contains("awake_top=") and text.contains("player="), "The log line carries the frame time and context")
 	_check(text.begins_with("# session start"), "The log starts each run with a session marker")
 	_check(log.summary().contains("worst 5 s 120 ms"), "The overlay summary shows the worst frame of the window")
+	log.probe_mode = 3
+	log.tick(0.016, self)
+	log.tick(1.0, self)
+	_check(FileAccess.get_file_as_string(log._path).contains("# avg t=") and FileAccess.get_file_as_string(log._path).contains("probe=3 frames="), "Every frame counts toward a one-line average per second, tagged with the probe mode")
 	DirAccess.remove_absolute(log._path)
 	print("Frame spike log tests: %d failure(s)" % failures)
 	quit(failures)
