@@ -1,19 +1,17 @@
 extends RefCounted
-## Procedural broken-floor hole: narrow jagged concrete rim fading into the floor, a deep inner wall
-## that falls into black, loose chunks and bent rebar. The floor mesh sits at y=0, so the depth is faked:
-## the black pit is shifted toward the camera (+Z), which shows a wide lit wall on the far side and a
-## thin one on the near side. A solid core of BLOCK_RADIUS stops walking into the centre.
+## Procedural broken-floor hole: concrete rim fading into the floor, loose chunks and bent rebar around a pit.
+## The floor mesh is a flat plane, so the pit is ray-marched in a shader: every fragment of the hole disc follows
+## the camera ray down through a slab SLAB_DEPTH thick and shades the cut concrete it hits. Walls therefore shift
+## with the view (a wide lit far wall, nothing on the near side) and fall into black, like a real hole.
+## A solid core of BLOCK_RADIUS stops walking into the centre.
 
 const RIM_OUTER := 1.05
 const FRINGE_OUTER := 1.3 # soft dust ring that fades the rim into the floor
-const PIT_SCALE := 0.5 # the black pit's size against the hole edge
-const PIT_SHIFT := 0.24 # metres the pit sits toward the camera
-const WALL_RINGS := 4
-const HOLE_RADIUS := 0.8
+const SLAB_DEPTH := 0.8 # metres of concrete the pit cuts through
+const HOLE_RADIUS := 0.75
 const SEGMENTS := 28
 const RIM_Y := 0.012
 const DEPTH_Y := 0.022
-const WALL_Y := 0.026
 const BLOCK_RADIUS := 0.5 # metres from the centre that players cannot enter
 const BLOCK_HEIGHT := 1.0
 
@@ -21,11 +19,13 @@ const BLOCK_HEIGHT := 1.0
 static func build(root: Node3D, seed_value: int = 7) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var edge := _edge_radii(rng)
+	var phase := Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
+	var edge := _edge_radii(phase)
 	_add(root, "Rim", _ring_mesh(edge), _concrete_material(rng), RIM_Y)
 	_add(root, "Fringe", _fringe_mesh(edge), _fringe_material(), RIM_Y - 0.004)
-	_add(root, "Depth", _depth_mesh(edge), _depth_material(), DEPTH_Y)
-	_add(root, "Wall", _wall_mesh(edge), _depth_material(), WALL_Y)
+	var disc := PlaneMesh.new()
+	disc.size = Vector2.ONE * RIM_OUTER * 2.0
+	_add(root, "Pit", disc, _pit_material(phase), DEPTH_Y)
 	_add(root, "Chunks", _chunks_mesh(rng, edge), _chunk_material(), 0.0)
 	_add(root, "Rebar", _rebar_mesh(rng, edge), _rebar_material(), 0.0)
 	_add_block(root)
@@ -48,10 +48,15 @@ static func _add_block(root: Node3D) -> void:
 	root.add_child(body)
 
 
-static func _edge_radii(rng: RandomNumberGenerator) -> Array[float]:
+## The cut outline as a smooth function of angle; the pit shader evaluates the same sum of sines.
+static func _edge_at(angle: float, phase: Vector3) -> float:
+	return HOLE_RADIUS * (1.0 + 0.1 * sin(3.0 * angle + phase.x) + 0.07 * sin(5.0 * angle + phase.y) + 0.04 * sin(9.0 * angle + phase.z))
+
+
+static func _edge_radii(phase: Vector3) -> Array[float]:
 	var radii: Array[float] = []
 	for index in SEGMENTS:
-		radii.append(HOLE_RADIUS * rng.randf_range(0.72, 1.12))
+		radii.append(_edge_at(TAU * float(index) / float(SEGMENTS), phase))
 	return radii
 
 
@@ -73,59 +78,6 @@ static func _ring_mesh(edge: Array[float]) -> ArrayMesh:
 			tool.set_uv(Vector2(vertex.x, vertex.z) * 0.35 + Vector2(0.5, 0.5))
 			tool.add_vertex(vertex)
 	return tool.commit()
-
-
-static func _depth_mesh(edge: Array[float]) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	for index in SEGMENTS:
-		# Pure black everywhere: a dim edge colour turns grey under Forward+, which reads vertex colours as
-		# linear and lifts them when converting to sRGB (it stayed dark on gl_compatibility).
-		var centre_color := Color(0.0, 0.0, 0.0, 1.0)
-		var edge_color := Color(0.0, 0.0, 0.0, 1.0)
-		tool.set_color(centre_color)
-		tool.add_vertex(Vector3(0.0, 0.0, PIT_SHIFT))
-		tool.set_color(edge_color)
-		tool.add_vertex(_pit_point(index + 1, edge))
-		tool.set_color(edge_color)
-		tool.add_vertex(_pit_point(index, edge))
-	return tool.commit()
-
-
-## Inner concrete wall of the cut through the slab, from the hole edge to the shifted pit edge. Lit where it
-## faces the camera (the far, -Z side), dark on the near side, and fading to black with depth in WALL_RINGS steps.
-static func _wall_mesh(edge: Array[float]) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	for index in SEGMENTS:
-		for ring in WALL_RINGS:
-			var near := float(ring) / WALL_RINGS
-			var far := float(ring + 1) / WALL_RINGS
-			var a0 := _wall_point(index, edge, near)
-			var b0 := _wall_point(index + 1, edge, near)
-			var a1 := _wall_point(index, edge, far)
-			var b1 := _wall_point(index + 1, edge, far)
-			for corner: Array in [[a0, index, near], [b0, index + 1, near], [a1, index, far], [b0, index + 1, near], [b1, index + 1, far], [a1, index, far]]:
-				tool.set_color(_wall_color(corner[1], corner[2]))
-				tool.add_vertex(corner[0])
-	return tool.commit()
-
-
-static func _pit_point(index: int, edge: Array[float]) -> Vector3:
-	return _point(index, edge[index % SEGMENTS] * PIT_SCALE, 0.0) + Vector3(0.0, 0.0, PIT_SHIFT)
-
-
-static func _wall_point(index: int, edge: Array[float], depth: float) -> Vector3:
-	return _point(index, edge[index % SEGMENTS], 0.0).lerp(_pit_point(index, edge), depth)
-
-
-## depth 0 is the cut edge (concrete grey), 1 is the pit (black); the steep falloff keeps the wall's lower half murky.
-static func _wall_color(index: int, depth: float) -> Color:
-	var angle := TAU * float(index % SEGMENTS) / float(SEGMENTS)
-	var lit := 0.5 - 0.5 * sin(angle) # 1 on the -Z side, 0 on the +Z side
-	return Color(0.3, 0.28, 0.26) * lerpf(0.25, 1.0, lit) * pow(1.0 - depth, 1.8)
 
 
 ## Dust ring outside the rim: the same concrete grey, alpha 1 at the rim and 0 at FRINGE_OUTER, so the edge is not a hard line.
@@ -204,11 +156,79 @@ static func _concrete_material(rng: RandomNumberGenerator) -> StandardMaterial3D
 	return material
 
 
-static func _depth_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+const PIT_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform vec3 phase;
+uniform float radius;
+uniform float slab;
+varying vec3 lpos;
+varying vec3 cam;
+void vertex() {
+	lpos = VERTEX;
+	cam = (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+}
+float edge_at(float a) {
+	return radius * (1.0 + 0.1 * sin(3.0 * a + phase.x) + 0.07 * sin(5.0 * a + phase.y) + 0.04 * sin(9.0 * a + phase.z));
+}
+bool solid(vec3 p) {
+	return length(p.xz) > edge_at(atan(p.z, p.x));
+}
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void fragment() {
+	if (solid(lpos)) {
+		discard;
+	}
+	vec3 dir = normalize(vec3(lpos.x, 0.0, lpos.z) - cam);
+	float reach = slab / max(-dir.y, 0.05);
+	float lo = 0.0;
+	float hi = reach;
+	bool hit = false;
+	for (int i = 0; i < 28; i++) {
+		float s = reach * float(i + 1) / 28.0;
+		if (solid(vec3(lpos.x, 0.0, lpos.z) + dir * s)) {
+			hit = true;
+			hi = s;
+			break;
+		}
+		lo = s;
+	}
+	vec3 colour = vec3(0.004);
+	if (hit) {
+		for (int j = 0; j < 6; j++) {
+			float mid = 0.5 * (lo + hi);
+			if (solid(vec3(lpos.x, 0.0, lpos.z) + dir * mid)) {
+				hi = mid;
+			} else {
+				lo = mid;
+			}
+		}
+		vec3 p = vec3(lpos.x, 0.0, lpos.z) + dir * hi;
+		float depth = clamp(-p.y / slab, 0.0, 1.0);
+		vec3 n = -normalize(vec3(p.x, 0.0, p.z));
+		float lit = clamp(dot(n, normalize(vec3(-0.25, 0.6, 0.75))), 0.0, 1.0);
+		float angle = atan(p.z, p.x);
+		float grain = hash(vec2(floor(angle * 16.0), floor(p.y * 14.0)));
+		float strata = 0.8 + 0.4 * grain;
+		float fade = exp(-depth * 1.7);
+		colour = vec3(0.4, 0.37, 0.33) * strata * (0.45 + 0.8 * lit) * fade;
+		colour += vec3(0.28, 0.26, 0.22) * smoothstep(0.1, 0.0, depth) * 0.5;
+	}
+	ALBEDO = colour;
+}
+"""
+
+
+static func _pit_material(phase: Vector3) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = PIT_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("phase", phase)
+	material.set_shader_parameter("radius", HOLE_RADIUS)
+	material.set_shader_parameter("slab", SLAB_DEPTH)
 	return material
 
 
