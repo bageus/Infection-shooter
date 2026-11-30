@@ -113,7 +113,7 @@ static func dust_puff(host: Node3D, world_position: Vector3, size: float, tint: 
 # Small tinted chunks for objects whose model cannot be split into parts.
 static func spawn_chunks(host: Node3D, bounds: AABB, tint: Color, count: int, direction: Vector3, hit_position: Vector3, blast: bool = false) -> void:
 	var world := host.get("effects_root") as Node3D
-	if not is_instance_valid(world):
+	if not is_instance_valid(world) or not world.is_inside_tree(): # a body outside the tree has no physics space to take an impulse
 		return
 	var runtime := runtime_for(world)
 	for index in count:

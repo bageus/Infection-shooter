@@ -127,7 +127,7 @@ func _setup_particles(emitter: GPUParticles3D, amount: int, lifetime: float,
 
 func _spawn_fragments() -> void:
 	var world := effects_root
-	if not is_instance_valid(world):
+	if not is_instance_valid(world) or not world.is_inside_tree():
 		return
 	for index in 7:
 		var piece := RigidBody3D.new()

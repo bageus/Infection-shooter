@@ -28,7 +28,7 @@ static func milestone_bonus(total: int) -> int:
 	if FIRST_MILESTONES.has(total):
 		return int(FIRST_MILESTONES[total])
 	if total >= STEP_FROM and total <= STEP_TO and total % STEP_KILLS == 0:
-		return total / STEP_KILLS * STEP_COINS
+		return floori(float(total) / STEP_KILLS) * STEP_COINS
 	if total > STEP_TO and total % LATE_KILLS == 0:
 		return LATE_COINS
 	return 0

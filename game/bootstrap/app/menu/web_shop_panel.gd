@@ -75,11 +75,11 @@ func setup(owner_menu: Control) -> void:
 	body.add_theme_constant_override("separation", 8)
 	margin.add_child(body)
 	resized.connect(_on_resized)
-	var rotation := Timer.new()
-	rotation.wait_time = RENT_PERIOD
-	rotation.timeout.connect(_toggle_rent)
-	add_child(rotation)
-	rotation.start()
+	var rent_timer := Timer.new()
+	rent_timer.wait_time = RENT_PERIOD
+	rent_timer.timeout.connect(_toggle_rent)
+	add_child(rent_timer)
+	rent_timer.start()
 	WALLET.grant_debug_coins()
 	rebuild()
 
