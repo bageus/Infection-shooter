@@ -1,84 +1,87 @@
 {
- "audio": [
-  [
-   "-sihiL",
-   "CC BY 3.0",
-   "https://freesound.org/people/-sihiL/sounds/213848/"
-  ],
-  [
-   "Aris621",
-   "CC BY 3.0",
-   "https://freesound.org/people/Aris621/sounds/478145/"
-  ],
-  [
-   "Audionautics",
-   "CC-BY",
-   "https://freesound.org/people/Audionautics/sounds/133968/"
-  ],
-  [
-   "cmusounddesign",
-   "CC-BY",
-   "https://freesound.org/people/cmusounddesign/sounds/84708/"
-  ],
-  [
-   "dheming",
-   "CC BY 4.0",
-   "https://freesound.org/people/dheming/sounds/177783/"
-  ],
-  [
-   "InspectorJ",
-   "CC BY 4.0",
-   "https://freesound.org/people/InspectorJ/sounds/344266/"
-  ],
-  [
-   "LittleRobotSoundFactory",
-   "CC-BY",
-   "https://freesound.org/people/LittleRobotSoundFactory/sounds/316208/"
-  ],
-  [
-   "missozzy",
-   "CC-BY",
-   "https://freesound.org/people/missozzy/sounds/169841/"
-  ],
-  [
-   "original_sound",
-   "CC BY 3.0",
-   "https://freesound.org/people/original_sound/sounds/376818/"
-  ],
-  [
-   "passAirmangrace",
-   "CC BY 3.0",
-   "https://freesound.org/people/passAirmangrace/sounds/340883/"
-  ],
-  [
-   "pfranzen",
-   "CC BY 4.0",
-   "https://freesound.org/people/pfranzen/sounds/377157/"
-  ],
-  [
-   "phantastonia",
-   "CC BY 4.0",
-   "https://freesound.org/people/phantastonia/sounds/273152/"
-  ],
-  [
-   "Red Eclipse team",
-   "CC-BY-SA 4.0",
-   "https://github.com/redeclipse/sounds"
-  ],
-  [
-   "SilverIllusionist",
-   "CC BY 3.0",
-   "https://freesound.org/people/SilverIllusionist/sounds/470587/"
-  ],
-  [
-   "Slave2theLight",
-   "CC BY 3.0",
-   "https://freesound.org/people/Slave2theLight/sounds/157112/"
-  ],
-  [
-   "tim.kahn",
-   "CC BY 4.0",
-   "https://freesound.org/people/tim.kahn/sounds/631835/"
+  "note": "Авторство игры. Этот файл входит в сборки; в меню «О нас» не показан.",
+  "models": "3D-модели: JC-1",
+  "font": "Шрифт: DejaVu Sans (лицензия Bitstream Vera)",
+  "audio": [
+    [
+      "-sihiL",
+      "CC BY 3.0",
+      "https://freesound.org/people/-sihiL/sounds/213848/"
+    ],
+    [
+      "Aris621",
+      "CC BY 3.0",
+      "https://freesound.org/people/Aris621/sounds/478145/"
+    ],
+    [
+      "Audionautics",
+      "CC-BY",
+      "https://freesound.org/people/Audionautics/sounds/133968/"
+    ],
+    [
+      "cmusounddesign",
+      "CC-BY",
+      "https://freesound.org/people/cmusounddesign/sounds/84708/"
+    ],
+    [
+      "dheming",
+      "CC BY 4.0",
+      "https://freesound.org/people/dheming/sounds/177783/"
+    ],
+    [
+      "InspectorJ",
+      "CC BY 4.0",
+      "https://freesound.org/people/InspectorJ/sounds/344266/"
+    ],
+    [
+      "LittleRobotSoundFactory",
+      "CC-BY",
+      "https://freesound.org/people/LittleRobotSoundFactory/sounds/316208/"
+    ],
+    [
+      "missozzy",
+      "CC-BY",
+      "https://freesound.org/people/missozzy/sounds/169841/"
+    ],
+    [
+      "original_sound",
+      "CC BY 3.0",
+      "https://freesound.org/people/original_sound/sounds/376818/"
+    ],
+    [
+      "passAirmangrace",
+      "CC BY 3.0",
+      "https://freesound.org/people/passAirmangrace/sounds/340883/"
+    ],
+    [
+      "pfranzen",
+      "CC BY 4.0",
+      "https://freesound.org/people/pfranzen/sounds/377157/"
+    ],
+    [
+      "phantastonia",
+      "CC BY 4.0",
+      "https://freesound.org/people/phantastonia/sounds/273152/"
+    ],
+    [
+      "Red Eclipse team",
+      "CC-BY-SA 4.0",
+      "https://github.com/redeclipse/sounds"
+    ],
+    [
+      "SilverIllusionist",
+      "CC BY 3.0",
+      "https://freesound.org/people/SilverIllusionist/sounds/470587/"
+    ],
+    [
+      "Slave2theLight",
+      "CC BY 3.0",
+      "https://freesound.org/people/Slave2theLight/sounds/157112/"
+    ],
+    [
+      "tim.kahn",
+      "CC BY 4.0",
+      "https://freesound.org/people/tim.kahn/sounds/631835/"
+    ]
   ]
- ]
 }

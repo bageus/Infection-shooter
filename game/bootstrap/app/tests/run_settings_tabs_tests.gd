@@ -284,8 +284,9 @@ func _check_about(menu: Node) -> void:
 	await process_frame
 	var credit_lines := 0
 	for label: Label in menu.modal.find_children("*", "Label", true, false):
-		credit_lines += int(label.text.contains("http"))
-	_check(credit_lines >= 15, "About us lists the attribution-required sound credits")
+		credit_lines += int(label.text.contains("http") or label.text.contains("CC"))
+	_check(credit_lines == 0, "About us shows no sound attribution; authorship ships in credits.json")
+	_check(menu.modal.find_children("*", "LinkButton", true, false).size() == 3, "About us keeps the three social links")
 
 
 ## Web builds fix these values in code: checked on the pure rule, since headless tests run as desktop.

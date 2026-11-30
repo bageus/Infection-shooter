@@ -2,6 +2,7 @@ extends RefCounted
 const NOTICES := preload("res://game/bootstrap/app/menu/settings_notices.gd")
 var notices := NOTICES.new()
 const SHADOWS := preload("res://game/bootstrap/app/menu/shadow_quality.gd")
+const PREFERENCES := preload("res://game/bootstrap/app/menu/menu_preferences.gd")
 const DESTRUCTION_QUALITY := preload("res://game/core/vfx/public/destruction_quality.gd")
 const BLOOD_LEVEL := preload("res://game/core/vfx/public/blood_level.gd")
 const SETTLE_SECONDS := 0.35
@@ -104,7 +105,7 @@ func _general() -> void:
 	if not web:
 		_enemy_modes()
 	_enemy_difficulty()
-	if web or OS.is_debug_build():
+	if not PREFERENCES.store_web() and (web or OS.is_debug_build()): # store builds keep medkits active
 		_medkit_row()
 	if not web:
 		_debug_rows()
@@ -148,35 +149,39 @@ func _comfort_rows() -> void:
 	floor_hints.button_pressed = dialog.view.preferences.values.floor_hints
 	floor_hints.toggled.connect(func(value: bool) -> void: dialog.call("_change", "floor_hints", value))
 	dialog.get("layout").add_child(floor_hints)
-	var health_bars := CheckButton.new()
-	health_bars.name = "EnemyHealthBars"
-	health_bars.text = dialog.view.text("enemyHealthBars")
-	health_bars.tooltip_text = dialog.view.text("enemyHealthBarsHint")
-	health_bars.button_pressed = dialog.view.preferences.values.enemy_health_bars
-	health_bars.toggled.connect(func(value: bool) -> void: dialog.call("_change", "enemy_health_bars", value))
-	for counter in [["show_fps", "showFps", "showFpsHint"], ["show_enemy_count", "showEnemyCount", "showEnemyCountHint"]]:
-		var check := CheckButton.new()
-		check.name = "Counter_" + counter[0]
-		check.text = dialog.view.text(counter[1])
-		check.tooltip_text = dialog.view.text(counter[2])
-		check.button_pressed = dialog.view.preferences.values[counter[0]]
-		check.toggled.connect(func(value: bool) -> void: dialog.call("_change", counter[0], value))
-		dialog.get("layout").add_child(check)
-	dialog.get("layout").add_child(health_bars)
-	var shake := CheckButton.new()
-	shake.name = "CameraShake"
-	shake.text = dialog.view.text("cameraShake")
-	shake.tooltip_text = dialog.view.text("cameraShakeHint")
-	shake.button_pressed = dialog.view.preferences.values.camera_shake
-	shake.toggled.connect(func(value: bool) -> void: dialog.call("_change", "camera_shake", value))
-	dialog.get("layout").add_child(shake)
-	var post_fx := CheckButton.new()
-	post_fx.name = "PostFx"
-	post_fx.text = dialog.view.text("postFx")
-	post_fx.tooltip_text = dialog.view.text("postFxHint")
-	post_fx.button_pressed = dialog.view.preferences.values.post_fx
-	post_fx.toggled.connect(func(value: bool) -> void: dialog.call("_change", "post_fx", value))
-	dialog.get("layout").add_child(post_fx)
+	var store := PREFERENCES.store_web() # store builds force these on and show no row
+	if not store:
+		var health_bars := CheckButton.new()
+		health_bars.name = "EnemyHealthBars"
+		health_bars.text = dialog.view.text("enemyHealthBars")
+		health_bars.tooltip_text = dialog.view.text("enemyHealthBarsHint")
+		health_bars.button_pressed = dialog.view.preferences.values.enemy_health_bars
+		health_bars.toggled.connect(func(value: bool) -> void: dialog.call("_change", "enemy_health_bars", value))
+		dialog.get("layout").add_child(health_bars)
+	if OS.is_debug_build(): # the FPS and enemy counters live in debug builds only
+		for counter in [["show_fps", "showFps", "showFpsHint"], ["show_enemy_count", "showEnemyCount", "showEnemyCountHint"]]:
+			var check := CheckButton.new()
+			check.name = "Counter_" + counter[0]
+			check.text = dialog.view.text(counter[1])
+			check.tooltip_text = dialog.view.text(counter[2])
+			check.button_pressed = dialog.view.preferences.values[counter[0]]
+			check.toggled.connect(func(value: bool) -> void: dialog.call("_change", counter[0], value))
+			dialog.get("layout").add_child(check)
+	if not store:
+		var shake := CheckButton.new()
+		shake.name = "CameraShake"
+		shake.text = dialog.view.text("cameraShake")
+		shake.tooltip_text = dialog.view.text("cameraShakeHint")
+		shake.button_pressed = dialog.view.preferences.values.camera_shake
+		shake.toggled.connect(func(value: bool) -> void: dialog.call("_change", "camera_shake", value))
+		dialog.get("layout").add_child(shake)
+		var post_fx := CheckButton.new()
+		post_fx.name = "PostFx"
+		post_fx.text = dialog.view.text("postFx")
+		post_fx.tooltip_text = dialog.view.text("postFxHint")
+		post_fx.button_pressed = dialog.view.preferences.values.post_fx
+		post_fx.toggled.connect(func(value: bool) -> void: dialog.call("_change", "post_fx", value))
+		dialog.get("layout").add_child(post_fx)
 
 
 func _tuning_sliders() -> void:

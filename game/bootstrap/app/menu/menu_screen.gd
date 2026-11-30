@@ -13,6 +13,7 @@ const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
 const WEB_SHOP := preload("res://game/bootstrap/app/menu/web_shop_panel.gd")
 const WEB_SUMMARY := preload("res://game/bootstrap/app/menu/web_run_summary.gd")
 const WEB_PRIZE := preload("res://game/bootstrap/app/menu/web_tutorial_prize_panel.gd")
+const TUTORIAL_GIFT := preload("res://game/bootstrap/app/menu/tutorial_gift.gd")
 const DIALOG := preload("res://game/bootstrap/app/menu/menu_dialog.gd")
 const BACKGROUNDS := {
 	"main": preload("res://assets/interface/backgrounds/main.png"),
@@ -174,11 +175,13 @@ func _build_content() -> void:
 				_add_button("continue", "continue")
 			_add_button("new", "briefing")
 			if FileAccess.file_exists(CHECKPOINT.map_file(TUTORIAL_MAP)):
-				_add_button("tutorialButton", "tutorial")
+				var tutorial := _add_button("tutorialButton", "tutorial")
+				if PREFERENCES.store_web() and not WALLET.is_beaten(TUTORIAL_MAP):
+					_add_tutorial_gift(tutorial)
 			if OS.is_debug_build(): _add_button("loadMap", "load_map") # Planner only; release exports have none
 			if OS.is_debug_build(): _add_button("modeWeb" if PLATFORM.detect_id() == "yandex" else "modeDesktop", "toggle_platform") # Shows the current mode
 			_add_button("settings", "settings")
-			_add_button("about", "about")
+			if not PREFERENCES.store_web(): _add_button("about", "about") # store builds leave out the lore
 			_add_button("aboutUs", "about_us")
 			_add_button("exit", "quit")
 		"pause":
@@ -259,6 +262,18 @@ func _add_restart_bonus(button: Button) -> void:
 	bonus.add_child(ICONS.icon("coin", Vector2(24, 24)))
 	bonus.add_child(amount)
 	button.add_child(bonus)
+
+
+## Store builds: a swaying gold gift on the right of the tutorial button until the tutorial is beaten.
+func _add_tutorial_gift(button: Button) -> void:
+	var gift := TUTORIAL_GIFT.new()
+	gift.name = "TutorialGift"
+	gift.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	gift.offset_left = -44
+	gift.offset_right = -16
+	gift.offset_top = -14
+	gift.offset_bottom = 14
+	button.add_child(gift)
 
 
 func _note_key() -> String:
