@@ -21,7 +21,9 @@ const SCROLLBAR_GAP := 16
 const AD_ICON_WIDTH := 26
 ## The coin that stands in for the word "buy" on a purchase button.
 const COIN_ICON_WIDTH := 18
-const EMPTY_SLOT := "—" ## a disabled button where a card has no coin price or no ad
+## Card rows keep the same height whatever the card holds: two lines for the title, two for the info text.
+const TITLE_HEIGHT := 34.0
+const INFO_HEIGHT := 30.0
 
 var menu: Control
 var coins_label: Label
@@ -178,11 +180,16 @@ func _pick(id: String) -> void:
 ## Puts the picked weapon in a slot and closes the strip. Choosing the slot it is already in counts too.
 func _assign(profile: Dictionary, slot: int, id: String) -> String:
 	_picked = ""
-	return SHOP.assign_slot(profile, slot, id)
+	var problem := SHOP.assign_slot(profile, slot, id)
+	if problem.is_empty():
+		var scene := get_tree().current_scene
+		if scene != null:
+			ARENA.sync_slots(scene)
+	return problem
 
 
-## One framed card in `grid`; returns the column the card's buttons go into. `count` (when 0 or more)
-## shows the player's stock in the top corner, "-" for none.
+## One framed card in `grid`; returns the column the card's buttons go into. Every card has the stock count in
+## the same top-right box (`count` 0 or more; "-" for none, empty for a card without stock).
 func _card(grid: GridContainer, title: String, detail: String, icon_id: String, count := -1) -> VBoxContainer:
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -196,19 +203,22 @@ func _card(grid: GridContainer, title: String, detail: String, icon_id: String, 
 	var title_label := STYLE.label(title, 12, true)
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.custom_minimum_size.y = TITLE_HEIGHT
 	head.add_child(title_label)
-	if count >= 0:
-		var owned := STYLE.label("-" if count == 0 else str(count), 12)
-		owned.name = "Owned"
-		owned.add_theme_color_override("font_color", STYLE.MUTED)
-		head.add_child(owned)
+	var owned := STYLE.label("" if count < 0 else ("-" if count == 0 else str(count)), 12)
+	owned.name = "Owned"
+	owned.custom_minimum_size.x = 28.0
+	owned.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	owned.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	owned.add_theme_color_override("font_color", STYLE.MUTED)
+	head.add_child(owned)
 	if ICONS.texture(icon_id) != null:
 		column.add_child(ICONS.icon(icon_id, Vector2(0, 48)))
-	if not detail.is_empty():
-		var info := STYLE.label(detail, 11)
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.add_theme_color_override("font_color", STYLE.MUTED)
-		column.add_child(info)
+	var info := STYLE.label(detail, 11)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size.y = INFO_HEIGHT
+	info.add_theme_color_override("font_color", STYLE.MUTED)
+	column.add_child(info)
 	return column
 
 
@@ -224,13 +234,15 @@ func _frame_style() -> StyleBoxFlat:
 func _ammo_card(grid: GridContainer, profile: Dictionary, pack: String) -> void:
 	var offer: Dictionary = SHOP.AMMO[pack]
 	var column := _card(grid, menu.text("shopItem_" + pack), "+%d" % offer["amount"], "ammo_" + pack, int(profile["ammo"].get(pack, 0)))
-	_offer_buttons(column, int(offer["price"]), bool(offer["ad"]), SHOP.buy_ammo.bind(profile, pack), SHOP.claim_ammo_ad.bind(profile, pack))
+	var ad: Control = _ad_button(SHOP.claim_ammo_ad.bind(profile, pack)) if bool(offer["ad"]) else null
+	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_ammo.bind(profile, pack)), ad)
 
 
 func _supply_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	var offer: Dictionary = SHOP.SUPPLIES[id]
 	var column := _card(grid, menu.text("shopItem_" + id), menu.text("shopDesc_" + id), id, int(profile["supplies"].get(id, 0)))
-	_offer_buttons(column, int(offer["price"]), bool(offer["ad"]), SHOP.buy_supply.bind(profile, id), SHOP.claim_supply_ad.bind(profile, id))
+	var ad: Control = _ad_button(SHOP.claim_supply_ad.bind(profile, id)) if bool(offer["ad"]) else null
+	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_supply.bind(profile, id)), ad)
 
 
 func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
@@ -239,25 +251,27 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	if id in profile["owned"]:
 		column.add_child(STYLE.label("✓ " + menu.text("shopOwned"), 12))
 		return
-	var row := HBoxContainer.new()
-	column.add_child(row)
-	row.add_child(_coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id)))
+	var second: Control = null
 	if id in profile["rented"]:
-		row.add_child(STYLE.label(menu.text("shopRented"), 12))
+		second = STYLE.label(menu.text("shopRented"), 12)
 	elif int(offer["rent"]) > 0:
-		row.add_child(_button(menu.text("shopRent") + "  " + str(offer["rent"]), SHOP.rent_weapon.bind(profile, id), true))
+		second = _button(menu.text("shopRent") + "  " + str(offer["rent"]), SHOP.rent_weapon.bind(profile, id), true)
 	elif bool(offer["rent_ad"]):
-		row.add_child(_ad_button(SHOP.rent_weapon.bind(profile, id, true)))
+		second = _ad_button(SHOP.rent_weapon.bind(profile, id, true))
+	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id)), second)
 
 
-## Every card has two buttons, one above the other: the coin purchase and the free ad. A card without a
-## coin price or without an ad shows a disabled button in that place, so all cards keep the same layout.
-func _offer_buttons(column: Control, price: int, ad: bool, buy: Callable, claim: Callable) -> void:
+## The card's buttons: the coin purchase on top, the second offer (ad or rent) under it. The second place is kept
+## when a card has no second offer, so the purchase buttons line up across each row.
+func _offer_buttons(column: Control, first: Control, second: Control) -> void:
+	var filler := Control.new()
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(filler)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 4)
 	column.add_child(stack)
-	stack.add_child(_coin_button(price, buy) if price > 0 else _empty_slot())
-	stack.add_child(_ad_button(claim) if ad else _empty_slot())
+	stack.add_child(first)
+	stack.add_child(second if second != null else _reserved_slot())
 
 
 ## The purchase button: the price with the coin icon in front of it.
@@ -269,14 +283,12 @@ func _coin_button(price: int, buy: Callable) -> Button:
 	return button
 
 
-func _empty_slot() -> Button:
-	var button := STYLE.button(EMPTY_SLOT, _noop, true)
-	_fit(button)
-	return button
-
-
-func _noop() -> void:
-	pass
+## An invisible stand-in with the height of a button, for a card's missing second offer.
+func _reserved_slot() -> Control:
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(0, 30)
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return slot
 
 
 func _button(label: String, action: Callable, enabled: bool) -> Button:
@@ -285,14 +297,26 @@ func _button(label: String, action: Callable, enabled: bool) -> Button:
 	return button
 
 
-## The free-ad button: the atlas ad icon with the word "FREE" (shopAd).
+## The free-ad button: the atlas ad icon with the word "FREE" (shopAd). Red-framed, so it stands out from the coin purchase.
 func _ad_button(grant: Callable) -> Button:
 	var button := STYLE.button(menu.text("shopAd"), _watch_ad.bind(grant), false)
 	_fit(button)
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		button.add_theme_stylebox_override(state, _ad_box(state == "pressed"))
+	button.add_theme_color_override("font_color", Color.WHITE)
 	button.icon = ICONS.texture("ad")
 	button.expand_icon = false
 	button.add_theme_constant_override("icon_max_width", AD_ICON_WIDTH)
 	return button
+
+
+func _ad_box(strong: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(RED, 0.55 if strong else 0.35)
+	style.border_color = RED
+	style.set_border_width_all(1)
+	style.set_content_margin_all(4)
+	return style
 
 
 func _fit(button: Button) -> void:
