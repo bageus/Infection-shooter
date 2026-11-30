@@ -37,6 +37,7 @@ var _avg_frames := 0
 var _avg_msec := 0.0
 var _avg_process := 0.0
 var _avg_physics := 0.0
+var _avg_steps_at := -1 # physics frame counter at the start of the average window
 var _self_usec := 0 # what this logger itself cost last frame, so the overlay is not blamed on the game
 
 
@@ -105,6 +106,8 @@ func _tick(delta: float, tree: SceneTree) -> bool:
 ## Slow-frame rows say what a spike cost, not what a normal frame costs; this line per second covers every frame,
 ## so F5 modes can be compared without the bias of logging only the slow ones.
 func _average(delta: float, msec: float, tree: SceneTree) -> void:
+	if _avg_steps_at < 0:
+		_avg_steps_at = Engine.get_physics_frames()
 	_avg_frames += 1
 	_avg_msec += msec
 	_avg_process += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
@@ -115,8 +118,9 @@ func _average(delta: float, msec: float, tree: SceneTree) -> void:
 	var file := FileAccess.open(_path, FileAccess.READ_WRITE if FileAccess.file_exists(_path) else FileAccess.WRITE)
 	if file != null:
 		file.seek_end()
-		file.store_line("# avg t=%.1fs probe=%d frames=%d frame=%.1fms process=%.1f physics=%.1f enemies=%d chasing=%d" % [Time.get_ticks_msec() / 1000.0, probe_mode, _avg_frames, _avg_msec / _avg_frames, _avg_process / _avg_frames, _avg_physics / _avg_frames, tree.get_nodes_in_group("infected_alive").size() if tree != null else 0, _enemy_states(tree)[1] if tree != null else 0])
+		file.store_line("# avg t=%.1fs probe=%d frames=%d frame=%.1fms process=%.1f physics=%.1f enemies=%d chasing=%d hz=%d steps=%.2f" % [Time.get_ticks_msec() / 1000.0, probe_mode, _avg_frames, _avg_msec / _avg_frames, _avg_process / _avg_frames, _avg_physics / _avg_frames, tree.get_nodes_in_group("infected_alive").size() if tree != null else 0, _enemy_states(tree)[1] if tree != null else 0, Engine.physics_ticks_per_second, float(Engine.get_physics_frames() - _avg_steps_at) / _avg_frames])
 	_avg_age = 0.0
+	_avg_steps_at = -1
 	_avg_frames = 0
 	_avg_msec = 0.0
 	_avg_process = 0.0

@@ -22,6 +22,7 @@ func _initialize() -> void:
 	log.tick(0.016, self)
 	log.tick(1.0, self)
 	_check(FileAccess.get_file_as_string(log._path).contains("# avg t=") and FileAccess.get_file_as_string(log._path).contains("probe=3 frames="), "Every frame counts toward a one-line average per second, tagged with the probe mode")
+	_check(FileAccess.get_file_as_string(log._path).contains(" hz=") and FileAccess.get_file_as_string(log._path).contains(" steps="), "The average line carries the physics rate and the physics steps per frame")
 	DirAccess.remove_absolute(log._path)
 	print("Frame spike log tests: %d failure(s)" % failures)
 	quit(failures)
