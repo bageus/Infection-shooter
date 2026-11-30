@@ -1,5 +1,12 @@
 extends SceneTree
 const LOG := preload("res://game/bootstrap/app/frame_spike_log.gd")
+class Foe extends Node3D:
+	var full_simulation_distance := 14.0
+	var sleep_distance := 32.0
+	var offscreen := false
+	func is_alerted() -> bool:
+		return true
+
 var failures := 0
 
 
@@ -23,6 +30,18 @@ func _initialize() -> void:
 	log.tick(1.0, self)
 	_check(FileAccess.get_file_as_string(log._path).contains("# avg t=") and FileAccess.get_file_as_string(log._path).contains("probe=3 frames="), "Every frame counts toward a one-line average per second, tagged with the probe mode")
 	_check(FileAccess.get_file_as_string(log._path).contains(" hz=") and FileAccess.get_file_as_string(log._path).contains(" steps="), "The average line carries the physics rate and the physics steps per frame")
+	_check(FileAccess.get_file_as_string(log._path).contains(" tiers=") and FileAccess.get_file_as_string(log._path).contains(" alert_tiers="), "The average line counts enemies by simulation tier")
+	await process_frame # nodes added to the root before the first frame are not in the tree yet
+	var hero := Node3D.new()
+	root.add_child(hero)
+	hero.add_to_group("player")
+	for spec in [[5.0, false], [20.0, false], [20.0, true], [40.0, false]]:
+		var foe := Foe.new()
+		foe.offscreen = spec[1]
+		root.add_child(foe)
+		foe.add_to_group("infected_alive")
+		foe.position = Vector3(spec[0], 0.0, 0.0)
+	_check(log._tiers(self, false) == "1/1/1/1" and log._tiers(self, true) == "1/1/1/1", "Enemies are counted as near, mid, lazy and far")
 	DirAccess.remove_absolute(log._path)
 	print("Frame spike log tests: %d failure(s)" % failures)
 	quit(failures)
