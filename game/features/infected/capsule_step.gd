@@ -4,6 +4,7 @@ extends RefCounted
 const CLIMB := preload("res://game/features/infected/enemy_climb_out.gd")
 const SCREEN_REACH := preload("res://game/features/infected/enemy_screen_reach.gd")
 const CROWD := preload("res://game/features/infected/crowd_separation.gd")
+const FULL_RATE := preload("res://game/features/infected/full_rate_budget.gd")
 
 
 static func run(e, delta: float) -> void:
@@ -60,7 +61,7 @@ static func run(e, delta: float) -> void:
 	t = PhysicsCost.lap(&"capsule_pace", t)
 	e._obstacle_cooldown = maxf(0.0, e._obstacle_cooldown - step)
 
-	var near: bool = distance_sq < e.full_simulation_distance * e.full_simulation_distance
+	var near: bool = distance_sq < e.full_simulation_distance * e.full_simulation_distance and FULL_RATE.is_full(e, e._target.global_position, distance_sq)
 	var ai_divisor: int = 2 if near else 4 # near enemies re-plan every 2nd tick: the cached velocity is one tick old at most
 	if lazy or physics_frame % ai_divisor == e._ai_tick_offset % ai_divisor:
 		e._cached_desired = e._desired_velocity_from_offset(target_offset)
