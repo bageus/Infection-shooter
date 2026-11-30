@@ -87,10 +87,6 @@ func _build() -> void:
 		"about_us":
 			_heading("aboutUs")
 			_copy("developer")
-			_copy("creditsModels")
-			_copy("creditsFont")
-			_copy("creditsAudio")
-			_audio_credits()
 			_social_links()
 			_back_button()
 		"briefing":
@@ -122,19 +118,6 @@ func _social_links() -> void:
 
 func _back_button() -> void:
 	_button("back", view.close_dialog).reparent(_fixed_actions)
-
-
-# Attribution for CC-BY / CC-BY-SA sources; CREDITS.md itself is not exported.
-func _audio_credits() -> void:
-	var file := FileAccess.open("res://assets/interface/credits.json", FileAccess.READ)
-	var data: Variant = JSON.parse_string(file.get_as_text()) if file != null else null
-	if not data is Dictionary:
-		return
-	for entry: Array in data.get("audio", []):
-		var line := STYLE.label("%s, %s\n%s" % [entry[0], entry[1], entry[2]], roundi(11 * view.preferences.values.text_scale))
-		line.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-		line.add_theme_color_override("font_color", STYLE.MUTED)
-		layout.add_child(line)
 
 
 func _heading(key: String, translated: bool = true) -> void:
