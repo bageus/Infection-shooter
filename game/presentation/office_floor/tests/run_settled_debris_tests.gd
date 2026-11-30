@@ -63,6 +63,23 @@ func _settling() -> void:
 	_expect(batch.multimesh.visible_instance_count == before - 1, "The batch draws one piece fewer after a hit")
 	settled.call("take_projectile_hit", 10.0, Vector3(50, 50, 50), Vector3.UP, Vector3.FORWARD, "AK")
 	_expect(settled.call("count") == before - 1, "A hit far from every piece removes nothing")
+	var slow := RigidBody3D.new()
+	slow.set_script(load("res://game/presentation/office_floor/environment_fragment.gd"))
+	var fast := RigidBody3D.new()
+	fast.set_script(load("res://game/presentation/office_floor/environment_fragment.gd"))
+	world.add_child(slow)
+	world.add_child(fast)
+	await process_frame
+	slow.linear_velocity = Vector3(0.3, 0, 0)
+	fast.linear_velocity = Vector3(4, 0, 0)
+	for body in [slow, fast]:
+		body.sleeping = false
+		runtime.call("register", body)
+	runtime.call("settle_resting", 3.0)
+	_expect(not slow.sleeping, "A slow piece is left awake before MAX_AWAKE_SECONDS")
+	runtime.call("settle_resting", 1.5)
+	_expect(slow.sleeping, "A piece that only creeps for MAX_AWAKE_SECONDS is put to sleep")
+	_expect(not fast.sleeping, "A piece that is still moving fast stays awake")
 
 
 func _expect(condition: bool, message: String) -> void:

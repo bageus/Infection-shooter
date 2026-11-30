@@ -64,6 +64,7 @@ var blast_motion := false
 var _kick_ready_msec := 0
 var _age := 0.0
 var rest_time := 0.0
+var awake_time := 0.0 # seconds the body has been awake in a row; the runtime puts a slow one to sleep
 var _unstick_tries := 0
 var _piece_health := 55.0
 var pool_owner: Node
@@ -77,6 +78,7 @@ var lie_down := false
 func _ready() -> void:
 	_age = 0.0
 	rest_time = 0.0
+	awake_time = 0.0
 	_unstick_tries = 0
 	_kick_ready_msec = Time.get_ticks_msec() + 600 # a fresh piece is not kicked while it is still flying
 	_piece_health = 55.0
