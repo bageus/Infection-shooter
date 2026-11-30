@@ -14,6 +14,7 @@ const REWARDS := preload("res://game/bootstrap/app/web_rewards.gd")
 const COIN_HUD := preload("res://game/bootstrap/app/web_coin_hud.gd")
 const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const LEVEL_CAPTION := preload("res://game/bootstrap/app/level_caption.gd")
+const TUTORIAL_PRIZE := preload("res://game/bootstrap/app/web_tutorial_prize.gd")
 
 
 ## Safe to call again: the director's signals are connected once.
@@ -108,6 +109,7 @@ static func _show_coins(main: Node) -> void:
 ## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
+	TUTORIAL_PRIZE.begin(str(main.get("current_level")))
 	main.remove_meta(&"web_stats") # a new run counts from zero
 	if main.has_meta(&"web_coins_label"):
 		main.get_meta(&"web_coins_label").start(WALLET.coins())
@@ -168,10 +170,11 @@ static func sync_stock(main: Node) -> void:
 
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.
-static func end_run(main: Node) -> void:
+static func end_run(main: Node, completed := false) -> void:
 	var screen: Variant = main.get("game_over")
 	if is_instance_valid(screen): # the end screen shows the run's numbers beside its buttons
 		screen.set("run_summary", summary(main))
+		screen.set("prize", TUTORIAL_PRIZE.award(str(main.get("current_level")), completed))
 	MEDKITS.end(main)
 	if not main.has_meta(&"web_run"):
 		return

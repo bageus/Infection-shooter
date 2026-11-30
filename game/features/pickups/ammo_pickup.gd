@@ -1,5 +1,7 @@
 extends Area3D
 
+const TALLY := preload("res://game/features/pickups/public/pickup_tally.gd")
+
 @export var ammo_amount: int = 36
 var _consumed := false
 
@@ -17,4 +19,6 @@ func _on_body_entered(body: Node) -> void:
 	if not accepted:
 		_consumed = false
 		return
+	if body.has_method("get_current_weapon"):
+		TALLY.note_ammo(str(body.call("get_current_weapon").call("get_weapon_name")), ammo_amount)
 	queue_free()
