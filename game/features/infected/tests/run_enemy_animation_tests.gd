@@ -646,8 +646,8 @@ func _test_horde_summon(stage: Node3D) -> void:
 	stage.add_child(target)
 	target.global_position = enemy.global_position + Vector3(0, 0, -15.0)
 	enemy.call("set_target", target)
-	await physics_frame
-	await physics_frame
+	for frame in 4: # 15 m is outside the full-rate zone: the enemy ticks every 2nd frame
+		await physics_frame
 	var player := _player_of(enemy)
 	_expect(player.current_animation == "Summon", "Horde plays its summoning pulse.")
 	var before := holder.get_child_count()

@@ -52,8 +52,13 @@ static func run(e, delta: float) -> void:
 	var far: bool = distance_sq > e.sleep_distance * e.sleep_distance
 	e._sleeping_far = far
 	var lazy: bool = far or (e.offscreen and distance_sq >= e.full_simulation_distance * e.full_simulation_distance)
-	var period: int = 12 if far else (4 if lazy else 1)  # a lazy enemy ticks every Nth frame, clocks advance N frames
-	if lazy and physics_frame % period != e._lod_frame_offset % period: return
+	var near: bool = distance_sq < e.full_simulation_distance * e.full_simulation_distance and FULL_RATE.is_full(e, e._target.global_position, distance_sq)
+	var capped: bool = not lazy and not near  # in view but outside the full-rate budget: half rate, like the lazy path
+	var period: int = 12 if far else (4 if lazy else (2 if capped else 1))  # a lazy enemy ticks every Nth frame, clocks advance N frames
+	if (lazy or capped) and physics_frame % period != e._lod_frame_offset % period:
+		if capped:
+			CROWD.spread(e, e.collision_shape) # keeps the spacing grid complete on the frames it skips
+		return
 	var step: float = delta * period
 
 	e._attack_cooldown = maxf(0.0, e._attack_cooldown - step)
@@ -61,20 +66,30 @@ static func run(e, delta: float) -> void:
 	t = PhysicsCost.lap(&"capsule_pace", t)
 	e._obstacle_cooldown = maxf(0.0, e._obstacle_cooldown - step)
 
-	var near: bool = distance_sq < e.full_simulation_distance * e.full_simulation_distance and FULL_RATE.is_full(e, e._target.global_position, distance_sq)
-	var ai_divisor: int = 2 if near else 4 # near enemies re-plan every 2nd tick: the cached velocity is one tick old at most
-	if lazy or physics_frame % ai_divisor == e._ai_tick_offset % ai_divisor:
+	# Only full-rate enemies get past the lazy and capped paths: they re-plan every 2nd tick (the cached velocity is one tick old at most).
+	if lazy or capped or physics_frame % 2 == e._ai_tick_offset % 2:
 		e._cached_desired = e._desired_velocity_from_offset(target_offset)
 
 	e._behaviour_tick(step, target_offset)
 	t = PhysicsCost.lap(&"capsule_behaviour_desired", t)
 	var desired: Vector3 = Vector3.ZERO if e._blast_stun_remaining > 0.0 else e._cached_desired * (1.0 - e._pace.hit_penalty) * e._authoring.movement_scale()
 	if not lazy:
-		e._turn_toward_face_direction(delta)
+		e._turn_toward_face_direction(delta if not capped else step)
 	var spread: Vector3 = CROWD.spread(e, e.collision_shape) # registers in the grid, so it must run every frame
 	e.velocity.x = desired.x + e._push_velocity.x + spread.x
 	e.velocity.z = desired.z + e._push_velocity.z + spread.z
 	e._push_velocity = e._push_velocity.move_toward(Vector3.ZERO, e.push_decay * delta)
+	if capped:
+		# In view but outside the full-rate budget: one slide with gravity every 2nd frame (the horizontal speed is
+		# scaled to cover the skipped frame), so slopes, ledges and walls still work.
+		e._apply_gravity(step)
+		e.velocity.x *= period
+		e.velocity.z *= period
+		e._intended_motion = Vector3(e.velocity.x, 0.0, e.velocity.z)
+		e.move_and_slide()
+		e.velocity.x /= period
+		e.velocity.z /= period
+		return
 	if lazy:
 		# One collision-checked step (no sliding or gravity): still stops at walls and doors.
 		e.move_and_collide(Vector3(e.velocity.x, 0.0, e.velocity.z) * step)
@@ -82,16 +97,13 @@ static func run(e, delta: float) -> void:
 
 	e._apply_gravity(delta)
 	t = PhysicsCost.lap(&"capsule_gravity", t)
-	if not near and physics_frame % 2 != e._ai_tick_offset % 2:
-		e.move_and_collide(e.velocity * delta)
-		return
 	e._intended_motion = Vector3(e.velocity.x, 0.0, e.velocity.z)
 	var t_mark: int = Time.get_ticks_usec()
 	e.move_and_slide()
 	PhysicsCost.add(&"capsule_slide", Time.get_ticks_usec() - t_mark)
-	if near or physics_frame % 4 == e._ai_tick_offset % 4: e._push_chair_contacts()
+	e._push_chair_contacts()
 	t = PhysicsCost.lap(&"capsule_push_chair", t)
-	e._breaker.track_progress(e, delta if near else delta * 2.0, not e._route.direct_clear())
+	e._breaker.track_progress(e, delta, not e._route.direct_clear())
 	t = PhysicsCost.lap(&"capsule_track", t)
-	if physics_frame % (2 if near else 4) == e._ai_tick_offset % (2 if near else 4):
+	if physics_frame % 2 == e._ai_tick_offset % 2:
 		e._try_break_blocking_props(); PhysicsCost.add(&"capsule_props", Time.get_ticks_usec() - t_mark)
