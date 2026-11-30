@@ -56,7 +56,7 @@ func _input(event: InputEvent) -> void:
 			get_tree().call_group("darkness_zone", "uncull_room")
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7:
 		_cost_probe.start(get_tree())
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
 		# Probe: halves the physics rate (and back) to see how many physics steps per frame the crowd costs; the log's hz= shows it.
 		Engine.physics_ticks_per_second = 30 if Engine.physics_ticks_per_second >= 60 else 60
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
@@ -91,7 +91,7 @@ func refresh() -> void:
 		infection.call("get_mutation"), infection.call("get_critical_threshold"), infection.call("is_control_lost"), get_tree().paused,
 		occlusion.mode, occlusion.walls.records.size(), occlusion.walls.active_materials.size(), occlusion.walls.pending.size(), occlusion.rebuild_count,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
-		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, _blood_line(), spikes.summary(), "%s | F6 legacy: %d | F8 physics: %d Hz" % [PROBE.NAMES[_probe], int(Engine.get_meta("legacy_perf", 0)), Engine.physics_ticks_per_second]]
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, _blood_line(), spikes.summary(), "%s | F6 legacy: %d | F9 physics: %d Hz" % [PROBE.NAMES[_probe], int(Engine.get_meta("legacy_perf", 0)), Engine.physics_ticks_per_second]]
 
 
 func _blood_line() -> String:
