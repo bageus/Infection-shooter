@@ -27,7 +27,6 @@ var background: TextureRect
 var shade: TextureRect
 var content_scroll: ScrollContainer
 var content: VBoxContainer
-var footer: Label
 var keyboard: Label
 var reason_key := ""
 ## Set by the game before a mission ends: its map is a checkpoint, so restart says so.
@@ -85,8 +84,6 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 8)
 	content_scroll.add_child(content)
-	footer = STYLE.label("", 10)
-	add_child(footer)
 	keyboard = STYLE.label("", 10)
 	keyboard.add_theme_color_override("font_color", Color("74262b"))
 	add_child(keyboard)
@@ -147,8 +144,6 @@ func refresh() -> void:
 		summary_panel = WEB_SUMMARY.new()
 		add_child(summary_panel)
 		summary_panel.setup(self, run_summary)
-	footer.text = "━━   " + text("lastSignal").to_upper()
-	footer.visible = screen_kind == "failed"
 	keyboard.text = "v." + str(ProjectSettings.get_setting("application/config/version", "0.00.000"))
 	_layout()
 	_focus_first()
@@ -342,7 +337,6 @@ func _layout() -> void:
 		summary_panel.position = Vector2(left, size.y * 0.10)
 		summary_panel.custom_minimum_size.x = clampf(size.x - left - size.x * 0.06, 300.0, 460.0)
 		summary_panel.call_deferred("reset_size") # after the wrapped title has its final height
-	footer.position = Vector2(size.x * 0.06, h * 0.94)
 	keyboard.position = Vector2(size.x - keyboard.get_minimum_size().x - size.x * 0.04, h * 0.94)
 	keyboard.visible = size.x >= 1000
 
