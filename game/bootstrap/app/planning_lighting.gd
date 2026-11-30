@@ -55,6 +55,8 @@ var _in_view := {}
 var _cached_lamps: Array[Node] = []
 var _positions := PackedVector3Array()
 var _radii: Array[float] = []
+# Lamps put out by damage or the planner keep their group entry but must not take budget or a floor pool.
+var _wanted: Array[bool] = []
 var _costs := PackedInt32Array()
 var _cached_view: Array = []
 var _cached_shadows := false
@@ -124,7 +126,7 @@ func _budget_changed() -> bool:
 			if _costs[index] != -1:
 				return true
 			continue
-		if (lamp as Node3D).global_position != _positions[index] \
+		if (lamp as Node3D).global_position != _positions[index] or _is_wanted(lamp) != _wanted[index] \
 			or _light_radius(lamp) != _radii[index] or int(lamp.call("get_light_cost")) != _costs[index]:
 			return true
 	return false
@@ -135,11 +137,13 @@ func _remember_inputs(lamps: Array[Node]) -> void:
 	_positions.resize(lamps.size())
 	_radii.resize(lamps.size())
 	_costs.resize(lamps.size())
+	_wanted.resize(lamps.size())
 	for index in lamps.size():
 		var lamp := lamps[index]
 		_costs[index] = -1
 		if lamp is Node3D and lamp.has_method("set_budget_lit"):
 			_positions[index] = (lamp as Node3D).global_position
+			_wanted[index] = _is_wanted(lamp)
 			_radii[index] = _light_radius(lamp)
 			_costs[index] = int(lamp.call("get_light_cost"))
 
@@ -201,7 +205,8 @@ func refresh_light_budget(capture_inputs: bool = true) -> void:
 			var at := (lamp as Node3D).global_position
 			var reach := _light_radius(lamp)
 			var margin := LEAVE_MARGIN if _near_view.has(id) else ENTER_MARGIN
-			if not frustum.is_empty() and not sphere_in_view(frustum, at, reach + margin):
+			# A lamp that is off or broken draws no light and no floor pool, so it takes no budget.
+			if not frustum.is_empty() and not sphere_in_view(frustum, at, reach + margin) or not _is_wanted(lamp):
 				lamp.call("set_budget_lit", false, false)
 				continue
 			near_view[id] = true
@@ -248,6 +253,11 @@ func refresh_light_budget(capture_inputs: bool = true) -> void:
 ## Lamp's fade-in share (0 dark, 1 fully lit); lamps without a fade count as dark.
 static func _fade_of(lamp) -> float:
 	return float(lamp.call("get_budget_fade")) if lamp.has_method("get_budget_fade") else 0.0
+
+
+## Lamp's own switch (lamp on and intact); lamps without one count as wanted.
+static func _is_wanted(lamp) -> bool:
+	return bool(lamp.call("is_wanted")) if lamp.has_method("is_wanted") else true
 
 
 ## Pool colour: the lamp's colour and strength, scaled by the share its own light does not show.
