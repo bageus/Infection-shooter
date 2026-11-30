@@ -47,11 +47,11 @@ static func highlight_box(vertical: int) -> StyleBoxTexture:
 
 
 ## Shrinks a button to a thin margin so its height is set by its minimum size, not by an icon.
-static func compact(button: Button) -> void:
+static func compact(target: Button) -> void:
 	for state in ["normal", "disabled"]:
-		button.add_theme_stylebox_override(state, normal_box(2))
+		target.add_theme_stylebox_override(state, normal_box(2))
 	for state in ["hover", "focus", "pressed"]:
-		button.add_theme_stylebox_override(state, highlight_box(2))
+		target.add_theme_stylebox_override(state, highlight_box(2))
 
 
 static func gradient(left: Color, right: Color) -> GradientTexture2D:

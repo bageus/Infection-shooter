@@ -132,8 +132,8 @@ func reward(coins: int, caption: String) -> void:
 	var size := popup.get_combined_minimum_size()
 	popup.size = size
 	popup.pivot_offset = size * 0.5
-	var start := Vector2(view.x * 0.5 - size.x * 0.5, view.y * 0.34 + _popups * (size.y + 8.0))
-	popup.position = start
+	var origin := Vector2(view.x * 0.5 - size.x * 0.5, view.y * 0.34 + _popups * (size.y + 8.0))
+	popup.position = origin
 	popup.scale = Vector2.ONE * 0.4
 	popup.modulate.a = 0.0
 	_popups += 1
