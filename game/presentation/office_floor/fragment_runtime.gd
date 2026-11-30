@@ -14,6 +14,10 @@ const SETTLE_CHECK_SECONDS := 0.5
 const SETTLE_NEAR_SECONDS := 10.0
 const SETTLE_FAR_SECONDS := 5.0
 const SETTLE_FAR_DISTANCE := 8.0
+# A piece awake this long that only creeps (rolling or jittering) is put to sleep: Jolt simulates it every step.
+const MAX_AWAKE_SECONDS := 4.0
+const CREEP_SPEED := 0.8
+const CREEP_SPIN := 3.0
 const FLOOR_TOP := 0.0135
 const FRAGMENT_PATH := "res://game/presentation/office_floor/environment_fragment.gd"
 var active: Dictionary = {}
@@ -225,6 +229,7 @@ func settle_resting(step: float) -> void:
 		var body := active[id].get_ref() as RigidBody3D
 		if body == null or body.is_queued_for_deletion() or body.has_meta("debris_fading"):
 			continue
+		_calm_creeping(body, step)
 		if not _is_box_chunk(body):
 			if body.sleeping and body.has_method("unstick"):
 				body.call("unstick")
@@ -237,6 +242,16 @@ func settle_resting(step: float) -> void:
 			continue
 		if not _fold_into_batch(body):
 			return
+
+
+func _calm_creeping(body: RigidBody3D, step: float) -> void:
+	if body.sleeping:
+		body.set("awake_time", 0.0)
+		return
+	var awake: float = float(body.get("awake_time")) + step
+	body.set("awake_time", awake)
+	if awake >= MAX_AWAKE_SECONDS and body.linear_velocity.length() < CREEP_SPEED and body.angular_velocity.length() < CREEP_SPIN:
+		body.sleeping = true
 
 
 # Only pooled box chunks fold; pieces cut from a real model keep their own mesh.
