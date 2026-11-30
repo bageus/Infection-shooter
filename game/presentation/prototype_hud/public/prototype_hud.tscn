@@ -323,25 +323,13 @@ visible = false
 tooltip_text = "Emergency key"
 
 [node name="KeyIcon" type="TextureRect" parent="KeyPanel"]
-offset_left = 14.0
-offset_top = 6.0
-offset_right = 60.0
-offset_bottom = 42.0
+offset_left = 28.0
+offset_top = 20.0
+offset_right = 68.0
+offset_bottom = 58.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-
-[node name="KeyCaption" type="Label" parent="KeyPanel"]
-offset_left = 0.0
-offset_top = 40.0
-offset_right = 74.0
-offset_bottom = 60.0
-mouse_filter = 2
-text = "KEY"
-theme_override_colors/font_color = Color(0.7176, 0.7137, 0.6784, 1)
-theme_override_font_sizes/font_size = 11
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="EnemyCount" type="Label" parent="."]
 anchors_preset = 1

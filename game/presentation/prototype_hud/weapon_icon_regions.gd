@@ -10,9 +10,9 @@ const ARTWORK_BOUNDS := [
 	Rect2(502, 258, 230, 202), # Pistol
 	Rect2(782, 253, 289, 227), # Uzi
 	Rect2(1106, 258, 408, 215), # Shotgun
-	Rect2(1525, 254, 195, 211), # Antidote
+	Rect2(1518, 248, 216, 206), # Antidote (widened: the old box clipped the syringe)
 	Rect2(655, 9, 471, 242), # Grenade launcher
-	Rect2(65, 478, 198, 189), # Emergency key
+	Rect2(57, 470, 214, 205), # Emergency key (widened like the antidote)
 ]
 
 
