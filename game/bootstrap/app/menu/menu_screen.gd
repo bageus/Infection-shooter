@@ -350,7 +350,7 @@ const HUD_RESERVE := 0.28
 func _layout() -> void:
 	if content == null:
 		return
-	var reserve := HUD_RESERVE if screen_kind == "pause" else 0.0
+	var reserve := HUD_RESERVE if screen_kind == "pause" and shop_enabled else 0.0 # desktop pause covers the whole screen
 	background.anchor_bottom = 1.0 - reserve
 	shade.anchor_bottom = 1.0 - reserve
 	var h := size.y * (1.0 - reserve)
