@@ -32,7 +32,7 @@ const SIDE_SPLATTER_ANGLES := [-1.3, -0.6, 0.6, 1.3]
 @export var fade_begin := 40.0
 @export var fade_length := 20.0
 @export_range(1, 6) var mobile_per_surface_limit := 6
-@export_range(128, 1024) var texture_max_dimension := 512
+@export_range(128, 1024) var texture_max_dimension := 256 # every distinct decal texture is packed into one GPU atlas; at 512 the ~84 library textures grew it by ~200 MiB
 @export_range(0.8, 1.5) var blood_brightness := 1.18
 @export var preload_textures := true
 ## Floor marks leaving the budget become permanent stains baked into a few small tiles.
