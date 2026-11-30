@@ -7,13 +7,14 @@ extends RefCounted
 
 const SUPPLY_CAP := 5
 const ARMOR_PLATE := 50.0
-## Weapon ids in the order of the player's weapon array (the grenade launcher is not sold).
-const WEAPON_INDEX := {"pistol": 0, "uzi": 1, "shotgun": 2, "ak": 4, "m16": 5, "sniper": 6, "minigun": 7}
+## Weapon ids in the order of the player's weapon array.
+const WEAPON_INDEX := {"pistol": 0, "uzi": 1, "shotgun": 2, "launcher": 3, "ak": 4, "m16": 5, "sniper": 6, "minigun": 7}
 ## Ammo pack per weapon: amount, coin price (0 = only for an ad), ad = also free for an ad. The AK and M16 share a pack.
 const AMMO := {
 	"pistol": {"amount": 60, "price": 80, "ad": false}, "uzi": {"amount": 120, "price": 140, "ad": false},
 	"shotgun": {"amount": 24, "price": 0, "ad": true}, "rifle": {"amount": 90, "price": 180, "ad": false},
 	"sniper": {"amount": 18, "price": 200, "ad": false}, "minigun": {"amount": 300, "price": 0, "ad": true},
+	"grenade": {"amount": 6, "price": 240, "ad": false},
 }
 const SUPPLIES := {
 	"health": {"price": 250, "ad": true}, "antidote": {"price": 300, "ad": false},
@@ -24,6 +25,7 @@ const WEAPONS := {
 	"uzi": {"price": 600, "rent": 0, "rent_ad": false}, "shotgun": {"price": 1200, "rent": 300, "rent_ad": false},
 	"m16": {"price": 1800, "rent": 450, "rent_ad": false}, "ak": {"price": 1900, "rent": 480, "rent_ad": false},
 	"sniper": {"price": 2400, "rent": 600, "rent_ad": false}, "minigun": {"price": 3500, "rent": 0, "rent_ad": true},
+	"launcher": {"price": 2000, "rent": 500, "rent_ad": false},
 }
 
 
@@ -161,7 +163,7 @@ static func _pay(profile: Dictionary, price: int, ad_offer: bool, by_ad: bool) -
 
 
 ## Ammo pack -> weapon indices (player order) that draw from it; the first one held gets the ammo.
-const AMMO_WEAPONS := {"pistol": [0], "uzi": [1], "shotgun": [2], "rifle": [4, 5], "sniper": [6], "minigun": [7]}
+const AMMO_WEAPONS := {"pistol": [0], "uzi": [1], "shotgun": [2], "grenade": [3], "rifle": [4, 5], "sniper": [6], "minigun": [7]}
 
 
 ## Weapons a new run starts with, in slot order, empty slots dropped. A rental in a slot is used up by the run

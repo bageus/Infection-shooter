@@ -15,25 +15,43 @@ static func make_theme(text_scale: float) -> Theme:
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		result.set_color(state, "Button", INK)
 	result.set_color("font_disabled_color", "Button", Color("666963"))
+	for state in ["normal", "disabled"]:
+		result.set_stylebox(state, "Button", normal_box(10))
+	for state in ["hover", "focus", "pressed"]:
+		result.set_stylebox(state, "Button", highlight_box(10))
+	return result
+
+
+## Button frame: a bottom rule and a margin of `vertical` px above and below the content.
+static func normal_box(vertical: int) -> StyleBoxFlat:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color.TRANSPARENT
 	normal.border_color = Color(0.64, 0.64, 0.61, 0.32)
 	normal.border_width_bottom = 1
 	normal.content_margin_left = 25
 	normal.content_margin_right = 15
-	normal.content_margin_top = 10
-	normal.content_margin_bottom = 10
-	for state in ["normal", "disabled"]:
-		result.set_stylebox(state, "Button", normal)
+	normal.content_margin_top = vertical
+	normal.content_margin_bottom = vertical
+	return normal
+
+
+## Hover, focus and pressed highlight with the same margins as normal_box.
+static func highlight_box(vertical: int) -> StyleBoxTexture:
 	var highlight := StyleBoxTexture.new()
 	highlight.texture = gradient(Color("74262bcc"), Color("74262b00"))
 	highlight.content_margin_left = 25
 	highlight.content_margin_right = 15
-	highlight.content_margin_top = 10
-	highlight.content_margin_bottom = 10
+	highlight.content_margin_top = vertical
+	highlight.content_margin_bottom = vertical
+	return highlight
+
+
+## Shrinks a button to a thin margin so its height is set by its minimum size, not by an icon.
+static func compact(button: Button) -> void:
+	for state in ["normal", "disabled"]:
+		button.add_theme_stylebox_override(state, normal_box(2))
 	for state in ["hover", "focus", "pressed"]:
-		result.set_stylebox(state, "Button", highlight)
-	return result
+		button.add_theme_stylebox_override(state, highlight_box(2))
 
 
 static func gradient(left: Color, right: Color) -> GradientTexture2D:
@@ -68,8 +86,10 @@ static func button(text: String, callback: Callable, disabled: bool = false) -> 
 	var cursor := TextureRect.new()
 	cursor.texture = CURSOR
 	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cursor.position = Vector2(0, 8)
-	cursor.size = Vector2(5, 32)
+	cursor.offset_right = 5
+	cursor.anchor_bottom = 1.0 # inside the button at any height: 8 px in from top and bottom
+	cursor.offset_top = 8
+	cursor.offset_bottom = -8
 	cursor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cursor.visible = false
 	result.add_child(cursor)

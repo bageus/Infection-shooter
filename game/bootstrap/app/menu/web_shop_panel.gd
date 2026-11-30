@@ -7,14 +7,21 @@ const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const ARENA := preload("res://game/bootstrap/app/web_arena.gd")
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
-const LOADOUT_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "m16", "ak", "sniper", "minigun"]
-const AMMO_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "rifle", "sniper", "minigun"]
+const LOADOUT_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "m16", "ak", "sniper", "minigun", "launcher"]
+const AMMO_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "rifle", "sniper", "minigun", "grenade"]
 const SUPPLY_ORDER: Array[String] = ["health", "antidote", "armor", "dna"]
-const WEAPON_ORDER: Array[String] = ["uzi", "shotgun", "m16", "ak", "sniper", "minigun"]
+const WEAPON_ORDER: Array[String] = ["uzi", "shotgun", "m16", "ak", "sniper", "minigun", "launcher"]
 const RED := Color("c8232c")
-## Narrowest card that still fits a buy button next to the free-ad button.
+## Narrowest card that still fits a buy button and the free-ad button one above the other.
 const CARD_WIDTH := 150.0
 const GAP := 8
+## Space kept clear on the right of the cards for the scrollbar, so it never covers them.
+const SCROLLBAR_GAP := 16
+## The ad icon is drawn twice its old size (about 13 px wide) in its button.
+const AD_ICON_WIDTH := 26
+## The coin that stands in for the word "buy" on a purchase button.
+const COIN_ICON_WIDTH := 18
+const EMPTY_SLOT := "—" ## a disabled button where a card has no coin price or no ad
 
 var menu: Control
 var coins_label: Label
@@ -22,6 +29,7 @@ var body: VBoxContainer
 var _pending_ad: Callable
 var _built_width := -1.0
 var _picked := "" ## weapon whose slot buttons are showing
+var _slot_row: Control ## the 1-3 strip; hidden unless a weapon is picked
 
 
 func setup(owner_menu: Control) -> void:
@@ -33,13 +41,29 @@ func setup(owner_menu: Control) -> void:
 	style.set_border_width_all(1)
 	style.set_content_margin_all(12)
 	add_theme_stylebox_override("panel", style)
+	# The coin balance stays above the scrolling part.
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	add_child(column)
+	var coins_row := HBoxContainer.new()
+	coins_row.add_theme_constant_override("separation", 8)
+	column.add_child(coins_row)
+	coins_row.add_child(ICONS.icon("coin", Vector2(24, 24)))
+	coins_label = STYLE.label("", 18)
+	coins_label.name = "ShopCoins"
+	coins_row.add_child(coins_label)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", SCROLLBAR_GAP)
+	scroll.add_child(margin)
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 8)
-	scroll.add_child(body)
+	margin.add_child(body)
 	resized.connect(_on_resized)
 	WALLET.grant_debug_coins()
 	rebuild()
@@ -51,19 +75,31 @@ func _on_resized() -> void:
 		call_deferred("rebuild")
 
 
+## Any click outside the slot strip ends the pick without changing anything. The strip's own buttons are
+## left alone, and the strip is only hidden here, never rebuilt, so the click that was pressed still lands.
+func _input(event: InputEvent) -> void:
+	if _picked.is_empty() or not event is InputEventMouseButton or not event.pressed:
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT and event.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	if is_instance_valid(_slot_row) and _slot_row.is_visible_in_tree() and _slot_row.get_global_rect().has_point(event.global_position):
+		return
+	_picked = ""
+	if is_instance_valid(_slot_row):
+		_slot_row.visible = false
+
+
 func rebuild() -> void:
 	_built_width = size.x
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
 	var profile := WALLET.profile()
-	coins_label = STYLE.label(menu.text("shopCoins").replace("%d", str(profile["coins"])), 18)
-	coins_label.name = "ShopCoins"
-	body.add_child(coins_label)
+	coins_label.text = menu.text("shopCoins").replace("%d", str(profile["coins"]))
 	body.add_child(_heading("shopLoadout"))
 	body.add_child(_loadout(profile))
 	body.add_child(_heading("shopAmmo"))
-	var ammo := _grid(6)
+	var ammo := _grid(7)
 	body.add_child(ammo)
 	for pack: String in AMMO_ORDER:
 		_ammo_card(ammo, profile, pack)
@@ -94,11 +130,11 @@ func _grid(preferred: int) -> GridContainer:
 	return grid
 
 
-## Every weapon in one row. A held weapon is clicked to show buttons 1-3 above the row; its number is its run slot.
+## Every weapon in one grid. A held weapon is clicked to show buttons 1-3 above the grid; its number is its run slot.
 func _loadout(profile: Dictionary) -> Control:
 	var column := VBoxContainer.new()
-	if SHOP.held(profile, _picked):
-		column.add_child(_slot_picker(profile))
+	_slot_row = _slot_picker(profile)
+	column.add_child(_slot_row)
 	var row := _grid(7)
 	column.add_child(row)
 	for id: String in LOADOUT_ORDER:
@@ -121,14 +157,15 @@ func _loadout_cell(profile: Dictionary, id: String) -> Button:
 	return cell
 
 
-## Buttons 1-3 for the picked weapon; the slot it sits in is in brackets.
+## Buttons 1-3 for the picked weapon; the slot it sits in is in brackets. Hidden when no weapon is picked.
 func _slot_picker(profile: Dictionary) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
+	row.visible = SHOP.held(profile, _picked)
 	var current: int = profile["slots"].find(_picked)
 	for index in 3:
 		var label := "%d" % (index + 1)
-		row.add_child(_button("[%s]" % label if index == current else label, SHOP.assign_slot.bind(profile, index, _picked), true))
+		row.add_child(_button("[%s]" % label if index == current else label, _assign.bind(profile, index, _picked), true))
 	return row
 
 
@@ -136,6 +173,12 @@ func _pick(id: String) -> void:
 	menu.play_click()
 	_picked = id
 	rebuild()
+
+
+## Puts the picked weapon in a slot and closes the strip. Choosing the slot it is already in counts too.
+func _assign(profile: Dictionary, slot: int, id: String) -> String:
+	_picked = ""
+	return SHOP.assign_slot(profile, slot, id)
 
 
 ## One framed card in `grid`; returns the column the card's buttons go into. `count` (when 0 or more)
@@ -198,7 +241,7 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 		return
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	row.add_child(_button(menu.text("shopBuy") + "  " + str(offer["price"]), SHOP.buy_weapon.bind(profile, id), int(offer["price"]) > 0))
+	row.add_child(_coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id)))
 	if id in profile["rented"]:
 		row.add_child(STYLE.label(menu.text("shopRented"), 12))
 	elif int(offer["rent"]) > 0:
@@ -207,14 +250,33 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 		row.add_child(_ad_button(SHOP.rent_weapon.bind(profile, id, true)))
 
 
+## Every card has two buttons, one above the other: the coin purchase and the free ad. A card without a
+## coin price or without an ad shows a disabled button in that place, so all cards keep the same layout.
 func _offer_buttons(column: Control, price: int, ad: bool, buy: Callable, claim: Callable) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	column.add_child(row)
-	if price > 0:
-		row.add_child(_button(menu.text("shopBuy") + "  " + str(price), buy, true))
-	if ad:
-		row.add_child(_ad_button(claim))
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 4)
+	column.add_child(stack)
+	stack.add_child(_coin_button(price, buy) if price > 0 else _empty_slot())
+	stack.add_child(_ad_button(claim) if ad else _empty_slot())
+
+
+## The purchase button: the price with the coin icon in front of it.
+func _coin_button(price: int, buy: Callable) -> Button:
+	var button := _button(str(price), buy, price > 0)
+	button.icon = ICONS.texture("coin")
+	button.expand_icon = false
+	button.add_theme_constant_override("icon_max_width", COIN_ICON_WIDTH)
+	return button
+
+
+func _empty_slot() -> Button:
+	var button := STYLE.button(EMPTY_SLOT, _noop, true)
+	_fit(button)
+	return button
+
+
+func _noop() -> void:
+	pass
 
 
 func _button(label: String, action: Callable, enabled: bool) -> Button:
@@ -228,7 +290,8 @@ func _ad_button(grant: Callable) -> Button:
 	var button := STYLE.button(menu.text("shopAd"), _watch_ad.bind(grant), false)
 	_fit(button)
 	button.icon = ICONS.texture("ad")
-	button.expand_icon = true
+	button.expand_icon = false
+	button.add_theme_constant_override("icon_max_width", AD_ICON_WIDTH)
 	return button
 
 
@@ -237,6 +300,7 @@ func _fit(button: Button) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 11)
+	STYLE.compact(button) # same height for every button, with or without an icon
 
 
 ## Runs a shop action; a refusal (too few coins, stock full) changes nothing and the panel just redraws.
