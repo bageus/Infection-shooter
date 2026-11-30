@@ -3,6 +3,7 @@ extends CanvasLayer
 ## in the middle of the screen, then flies to the balance, which counts up, swells, goes bold and flashes.
 
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
+const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
 const INK := Color("e2dfd4")
 const GOLD := Color("dcae4a")
 const RIGHT := 20.0
@@ -15,7 +16,7 @@ const OUTLINE := 5
 const BOLD_OUTLINE := 11
 
 var _label: Label
-var _icon: Control
+var _icon: TextureRect
 var _row: HBoxContainer
 var _shown := 0.0
 var _target := 0
@@ -24,20 +25,6 @@ var _hidden := 0
 var _total := 0
 var _popups := 0
 var _pulse: Tween
-
-
-## The coin drawn in the HUD palette; the interface atlas has none.
-class CoinIcon:
-	extends Control
-
-	func _draw() -> void:
-		var center := size * 0.5
-		var radius := minf(size.x, size.y) * 0.5
-		draw_circle(center, radius, Color("3a2c10"))
-		draw_circle(center, radius * 0.88, GOLD)
-		draw_arc(center, radius * 0.66, 0.0, TAU, 32, Color("8a6a22"), maxf(radius * 0.12, 1.0), true)
-		draw_arc(center, radius * 0.7, PI * 1.1, PI * 1.6, 12, Color("fbe9ad"), maxf(radius * 0.14, 1.0), true)
-		draw_rect(Rect2(center - Vector2(radius * 0.09, radius * 0.38), Vector2(radius * 0.18, radius * 0.76)), Color("8a6a22"))
 
 
 func _init() -> void:
@@ -54,9 +41,7 @@ func _init() -> void:
 	_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_row.offset_right = -RIGHT
 	_row.offset_top = TOP
-	_icon = CoinIcon.new()
-	_icon.custom_minimum_size = Vector2(ICON, ICON)
-	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_icon = ICONS.icon("coin", Vector2(ICON, ICON))
 	_row.add_child(_icon)
 	_label = _make_label(28, INK)
 	_row.add_child(_label)
@@ -135,10 +120,7 @@ func reward(coins: int, caption: String) -> void:
 	var line := HBoxContainer.new()
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 12)
-	var coin := CoinIcon.new()
-	coin.custom_minimum_size = Vector2(54, 54)
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_child(coin)
+	line.add_child(ICONS.icon("coin", Vector2(54, 54)))
 	line.add_child(_make_label(58, GOLD))
 	(line.get_child(1) as Label).text = "+%d" % coins
 	popup.add_child(line)

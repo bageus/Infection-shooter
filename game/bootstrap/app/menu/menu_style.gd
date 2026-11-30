@@ -68,8 +68,10 @@ static func button(text: String, callback: Callable, disabled: bool = false) -> 
 	var cursor := TextureRect.new()
 	cursor.texture = CURSOR
 	cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cursor.position = Vector2(0, 8)
-	cursor.size = Vector2(5, 32)
+	cursor.offset_right = 5
+	cursor.anchor_bottom = 1.0 # inside the button at any height: 8 px in from top and bottom
+	cursor.offset_top = 8
+	cursor.offset_bottom = -8
 	cursor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cursor.visible = false
 	result.add_child(cursor)

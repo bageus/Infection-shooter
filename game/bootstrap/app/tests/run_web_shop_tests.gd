@@ -42,5 +42,11 @@ func _init() -> void:
 	_check(SHOP.buy_ammo(p, "nope") == "unknown", "unknown packs are refused")
 	var loaded := SHOP.sanitize({"coins": -5, "ammo": {"pistol": 7, "bogus": 1}, "supplies": {"health": 99}, "owned": ["ak", "ak", "rpg"], "rented": "x"})
 	_check(loaded["coins"] == 0 and loaded["ammo"] == {"pistol": 7} and loaded["supplies"]["health"] == 5 and loaded["owned"] == ["ak"] and loaded["rented"].is_empty(), "a save file is repaired")
+	var g := SHOP.new_profile()
+	g["coins"] = 5000
+	_check(SHOP.buy_weapon(g, "launcher").is_empty() and "launcher" in g["owned"] and g["coins"] == 3000, "the grenade launcher costs 2000")
+	_check(SHOP.buy_ammo(g, "grenade").is_empty() and g["ammo"]["grenade"] == 6 and g["coins"] == 2760, "a grenade pack is 6 rounds for 240")
+	_check(SHOP.WEAPON_INDEX["launcher"] == 3 and SHOP.AMMO_WEAPONS["grenade"] == [3], "grenades feed the launcher (weapon 3)")
+	_check(SHOP.assign_slot(g, 2, "launcher") == "" and SHOP.take_run_slots(g) == ["pistol", "launcher"], "a bought launcher runs from its slot")
 	print("web shop tests: %d failures" % failures)
 	quit(1 if failures > 0 else 0)
