@@ -288,10 +288,16 @@ func _particles(tree: SceneTree) -> String:
 			idle[kind] = int(idle.get(kind, 0)) + 1
 	var lights := 0
 	var lights_shown := 0
+	var lit := {} # visible lights by owner: lamps from the budget, or flashlight, flashes, enemy glows
 	for node in tree.current_scene.find_children("*", "Light3D", true, false):
 		lights += 1
-		lights_shown += 1 if node.is_visible_in_tree() else 0
-	_particles_text = "%d:%s|systems=%d/%d|lights=%d/%d|idle=%s" % [total, _top(kinds), shown, systems, lights_shown, lights, _top(idle)]
+		if node.is_visible_in_tree():
+			lights_shown += 1
+			var light_owner := node.get_parent()
+			var light_script: Script = light_owner.get_script() if light_owner != null else null
+			var light_kind := light_script.resource_path.get_file().get_basename() if light_script != null else String(node.name).rstrip("0123456789@")
+			lit[light_kind] = int(lit.get(light_kind, 0)) + 1
+	_particles_text = "%d:%s|systems=%d/%d|lights=%d/%d|idle=%s|lit=%s" % [total, _top(kinds), shown, systems, lights_shown, lights, _top(idle), _top(lit)]
 	return _particles_text
 
 

@@ -6,6 +6,7 @@ const HIDDEN := &"probe_hidden"
 const SHADOW := &"probe_shadow"
 const FROZEN := &"probe_frozen"
 const NO_PHYSICS := &"probe_no_physics"
+const LAMP_CAP := &"probe_lamp_cap"
 
 
 ## Switches off scene-wide parts for modes 4+ (blood marks, lights, particles). Walks the whole tree, so call it
@@ -21,6 +22,7 @@ static func apply_world(tree: SceneTree, mode: int) -> void:
 		elif mode < 9 and enemy.has_meta(FROZEN):
 			enemy.process_mode = enemy.get_meta(FROZEN)
 			enemy.remove_meta(FROZEN)
+	_lamp_budget(tree, mode >= 5)
 	tree.root.disable_3d = mode >= 10
 	Engine.set_meta("probe_no_animation", mode >= 7) # The screen-reach check keeps enemy animation paused.
 	for node in tree.root.find_children("*", "Node3D", true, false):
@@ -56,6 +58,21 @@ static func _walk(node: Node, mode: int) -> void:
 				mesh.cast_shadow = mesh.get_meta(SHADOW)
 				mesh.remove_meta(SHADOW)
 		_walk(child, mode)
+
+
+## Mode 5 sets the lamp budget to zero: hiding the lights alone is undone by the budget at the next refresh.
+static func _lamp_budget(tree: SceneTree, off: bool) -> void:
+	var lighting := tree.current_scene.get_node_or_null("PlanningLighting") if tree.current_scene != null else null
+	if lighting == null:
+		return
+	if off and not lighting.has_meta(LAMP_CAP):
+		lighting.set_meta(LAMP_CAP, int(lighting.get("light_cap")))
+		lighting.set("light_cap", 0)
+		lighting.call("refresh_light_budget")
+	elif not off and lighting.has_meta(LAMP_CAP):
+		lighting.set("light_cap", lighting.get_meta(LAMP_CAP))
+		lighting.remove_meta(LAMP_CAP)
+		lighting.call("refresh_light_budget")
 
 
 ## Turns `_physics_process` off on the enemy and its descendants; only nodes that had it on are turned back on.
