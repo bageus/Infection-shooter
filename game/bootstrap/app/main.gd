@@ -302,6 +302,8 @@ func _open_pause_menu() -> void:
 	_pause_open = true
 	pause_menu.call("show_screen", "pause", "", has_node("LevelEntries") and $LevelEntries.chain.is_checkpoint($LevelEntries.chain.index_of(current_level)))
 	pause_menu.move_to_front()
+	# The run HUD shows under the pause menu only on the web arena; campaign pauses hide it.
+	$PrototypeHUD.visible = preload("res://game/bootstrap/app/planning_map_mode.gd").is_web()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -309,16 +311,14 @@ func _open_pause_menu() -> void:
 func _resume_game() -> void:
 	_pause_open = false
 	pause_menu.hide()
+	$PrototypeHUD.visible = true
 	get_tree().paused = false
-
-
-func _on_resume_pressed() -> void:
-	_resume_game()
 
 
 func _on_planning_pressed() -> void:
 	_pause_open = false
 	pause_menu.hide()
+	$PrototypeHUD.visible = true
 	planning_mode.enter()
 
 
@@ -407,7 +407,7 @@ func _on_menu_action(action: String) -> void:
 		return
 	match action:
 		"resume":
-			_on_resume_pressed()
+			_resume_game()
 		"planning":
 			_on_planning_pressed()
 		"continue":
