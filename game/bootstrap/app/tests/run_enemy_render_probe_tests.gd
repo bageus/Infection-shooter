@@ -1,6 +1,12 @@
 extends SceneTree
 ## F5 enemy render probe: each mode switches off one more part of enemy rendering and mode 0 restores it exactly.
 const PROBE := preload("res://game/bootstrap/app/enemy_render_probe.gd")
+class Lamps extends Node:
+	var light_cap := 28
+	var refreshes := 0
+	func refresh_light_budget() -> void:
+		refreshes += 1
+
 var failures := 0
 
 
@@ -36,8 +42,15 @@ func _run() -> void:
 		root.add_child(n)
 	PROBE.apply_world(self.get_root().get_tree(), 4)
 	_expect(not blood.visible and lamp.visible and smoke.visible, "Mode 4 hides blood only")
+	var scene := Node.new()
+	var lamps := Lamps.new()
+	lamps.name = "PlanningLighting"
+	scene.add_child(lamps)
+	root.add_child(scene)
+	current_scene = scene
 	PROBE.apply_world(self.get_root().get_tree(), 5)
 	_expect(not lamp.visible and smoke.visible, "Mode 5 also switches lights off")
+	_expect(lamps.light_cap == 0 and lamps.refreshes == 1, "Mode 5 sets the lamp budget to zero")
 	PROBE.apply_world(self.get_root().get_tree(), 6)
 	_expect(not smoke.visible, "Mode 6 also hides particles")
 	PROBE.apply_world(self.get_root().get_tree(), 7)
@@ -50,6 +63,7 @@ func _run() -> void:
 	PROBE.apply_world(self.get_root().get_tree(), 10)
 	_expect(root.disable_3d, "Mode 10 stops drawing 3D")
 	PROBE.apply_world(self.get_root().get_tree(), 0)
+	_expect(lamps.light_cap == 28 and lamps.refreshes == 2, "Mode 0 restores the lamp budget")
 	_expect(enemy.process_mode == Node.PROCESS_MODE_INHERIT and not root.disable_3d, "Mode 0 unfreezes and draws 3D")
 	_expect(enemy.is_physics_processing(), "Mode 0 turns physics scripts back on")
 	_expect(blood.visible and lamp.visible and smoke.visible, "Mode 0 restores the scene")
