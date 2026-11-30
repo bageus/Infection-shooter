@@ -81,6 +81,9 @@ static func _split_later(body: RigidBody3D, geometry: GEOMETRY, fragment: RigidB
 
 
 static func hit_fragment(body: RigidBody3D, geometry: GEOMETRY, fragment: RigidBody3D, hit_position: Vector3, direction: Vector3, blast: bool = false) -> void:
+	# A piece the pool took back before a delayed blast split ran is out of the tree; Jolt rejects an impulse on it.
+	if not fragment.is_inside_tree():
+		return
 	blast = blast or bool(fragment.get("blast_hit"))
 	var name_part: String = fragment.get("piece_name")
 	var next_stage: int = int(fragment.get("stage_index")) + 1
