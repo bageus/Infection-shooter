@@ -20,7 +20,16 @@ class FakeGun extends Node:
 		return reserve - before
 
 
+class FakeInfection extends RefCounted:
+	var ampules := 0
+
+	func add_control_ampule() -> float:
+		ampules += 1
+		return 0.0
+
+
 class FakePlayer extends Node:
+	var infection_runtime := FakeInfection.new()
 	var weapons: Array = []
 	var held: Array[int] = [0]
 	var antidotes := 2
@@ -102,6 +111,13 @@ func _init() -> void:
 	ARENA.sync_stock(main)
 	_check(main.player.weapons[0].reserve == 100 and profile["ammo"]["pistol"] == 0, "ammo bought mid-run reaches the held weapon at once")
 	_check(int(main.get_meta(&"medkits")) == 2 and profile["supplies"]["health"] == 0, "medkits bought mid-run join the run")
+	profile["supplies"]["dna"] = 1
+	ARENA.sync_stock(main)
+	_check(main.player.infection_runtime.ampules == 1 and profile["supplies"]["dna"] == 0, "DNA bought mid-run adds a control ampule at once")
+	profile["owned"].append("uzi")
+	profile["slots"] = ["shotgun", "pistol", ""]
+	ARENA.sync_slots(main)
+	_check(main.player.slots == [2, 0, -1] and main.player.held == [2, 0], "slots changed in the pause menu reach the live hero at once")
 	MODE.restore(null, "")
 	main.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))
