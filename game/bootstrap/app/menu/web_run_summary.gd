@@ -19,6 +19,12 @@ func setup(menu: Control, summary: Dictionary) -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
 	add_child(body)
+	if summary.has("tutorial"):
+		var kills := STYLE.label(menu.text("tutStatsTitle"), 26, true)
+		kills.add_theme_color_override("font_color", GOLD)
+		body.add_child(kills)
+		body.add_child(_row(menu.text("summaryKills"), summary["kills"], 20))
+		return
 	var title := STYLE.label(menu.text("summaryWaves").replace("%d", str(summary["waves"])), 26, true)
 	title.add_theme_color_override("font_color", GOLD)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

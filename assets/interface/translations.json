@@ -495,8 +495,10 @@
     "modeWeb": "Режим: веб",
     "modeDesktop": "Режим: десктоп",
     "tutPrizeTitle": "Призы за обучение",
-    "tutPrizeOnce": "Выдаётся один раз: при повторном прохождении призов нет.",
-    "tutPrizeAmmo": "Патроны: %s"
+    "tutPrizeOnce": "Призы выдаются по одному: нажмите «Получить», чтобы забрать каждый.",
+    "tutPrizeAmmo": "Патроны: %s",
+    "tutPrizeClaim": "Получить",
+    "tutStatsTitle": "Статистика обучения"
   },
   "en": {
     "creditsAudio": "Sounds (attribution required):",
@@ -994,7 +996,9 @@
     "modeWeb": "Mode: web",
     "modeDesktop": "Mode: desktop",
     "tutPrizeTitle": "Training rewards",
-    "tutPrizeOnce": "Given once: replaying the training gives no rewards.",
-    "tutPrizeAmmo": "Ammo: %s"
+    "tutPrizeOnce": "Prizes come one at a time: press Claim to take each one.",
+    "tutPrizeAmmo": "Ammo: %s",
+    "tutPrizeClaim": "Claim",
+    "tutStatsTitle": "Training stats"
   }
 }
