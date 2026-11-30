@@ -12,11 +12,11 @@ const DAILY_COINS := 50
 const DAILY_ADS := 3
 ## Weapon ids in the order of the player's weapon array.
 const WEAPON_INDEX := {"pistol": 0, "uzi": 1, "shotgun": 2, "launcher": 3, "ak": 4, "m16": 5, "sniper": 6, "minigun": 7}
-## Ammo pack per weapon: amount, coin price (0 = only for an ad), ad = also free for an ad. The AK and M16 share a pack.
+## Ammo pack per weapon: amount, coin price, ad = also free for an ad. The AK and M16 share a pack.
 const AMMO := {
 	"pistol": {"amount": 60, "price": 80, "ad": false}, "uzi": {"amount": 120, "price": 140, "ad": false},
-	"shotgun": {"amount": 24, "price": 0, "ad": true}, "rifle": {"amount": 90, "price": 180, "ad": false},
-	"sniper": {"amount": 18, "price": 200, "ad": false}, "minigun": {"amount": 300, "price": 0, "ad": true},
+	"shotgun": {"amount": 24, "price": 120, "ad": true}, "rifle": {"amount": 90, "price": 180, "ad": false},
+	"sniper": {"amount": 18, "price": 200, "ad": false}, "minigun": {"amount": 300, "price": 240, "ad": true},
 	"grenade": {"amount": 6, "price": 240, "ad": false},
 }
 const SUPPLIES := {
