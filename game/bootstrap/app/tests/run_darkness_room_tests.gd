@@ -118,16 +118,20 @@ func _run() -> void:
 	first._update_hidden_enemies(false)
 	_expect(enemy.visible, "A lifted cover shows its enemies again")
 	# An enemy close enough to hit the hero stays visible, even inside a covered room.
-	player.position = Vector3(1.5, 0.0, 0.0)
-	first._update_hidden_enemies(true)
-	_expect(enemy.visible, "An enemy next to the hero is never hidden")
-	player.position = Vector3(50.0, 0.0, 50.0)
+	_near_hero_check(first, player, enemy)
 	# Unexplored (permanent) darkness must be at least as dark as a covered exploration room, which is fully black.
 	var unexplored := ZONE.instantiate() as Node3D
 	root.add_child(unexplored)
 	_expect(is_equal_approx(unexplored.get("darkness"), 1.0), "A new permanent darkness zone is fully black by default")
 	print("Darkness room tests: %d failure(s)." % failures)
 	quit(failures)
+
+
+func _near_hero_check(zone: Node3D, player: Node3D, enemy: Node3D) -> void:
+	player.position = Vector3(1.5, 0.0, 0.0)
+	zone._update_hidden_enemies(true)
+	_expect(enemy.visible, "An enemy next to the hero is never hidden")
+	player.position = Vector3(50.0, 0.0, 50.0)
 
 
 func _expect(condition: bool, label: String) -> void:
