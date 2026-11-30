@@ -22,7 +22,7 @@ class Actor:
 		pass
 	func _apply_gravity(delta: float) -> void:
 		super(delta)
-	func _push_chair_contacts() -> void:
+	func _push_chair_contacts(_strength_scale: float = 1.0) -> void:
 		pass
 
 
