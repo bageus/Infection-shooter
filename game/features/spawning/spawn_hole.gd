@@ -81,7 +81,7 @@ static func _ring_mesh(edge: Array[float]) -> ArrayMesh:
 
 
 ## Dust ring outside the rim: the same concrete grey, alpha 1 at the rim and 0 at FRINGE_OUTER, so the edge is not a hard line.
-static func _fringe_mesh(edge: Array[float]) -> ArrayMesh:
+static func _fringe_mesh(_edge: Array[float]) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)

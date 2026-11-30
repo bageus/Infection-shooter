@@ -16,13 +16,13 @@ func _init() -> void:
 	_check(SHOP.buy_ammo(p, "pistol") == "coins", "no coins, no ammo")
 	p["coins"] = 1000
 	_check(SHOP.buy_ammo(p, "pistol").is_empty() and p["coins"] == 920 and p["ammo"]["pistol"] == 60, "pistol ammo +60 for 80")
-	_check(SHOP.buy_ammo(p, "shotgun") == "no_offer", "shotgun ammo is only for an ad")
-	_check(SHOP.claim_ammo_ad(p, "shotgun").is_empty() and p["coins"] == 920 and p["ammo"]["shotgun"] == 24, "an ad gives the shotgun ammo free")
+	_check(SHOP.buy_ammo(p, "shotgun").is_empty() and p["coins"] == 800 and p["ammo"]["shotgun"] == 24, "shotgun ammo +24 for 120")
+	_check(SHOP.claim_ammo_ad(p, "shotgun").is_empty() and p["coins"] == 800 and p["ammo"]["shotgun"] == 48, "an ad gives the shotgun ammo free")
 	_check(SHOP.claim_ammo_ad(p, "pistol") == "no_offer", "no ad offer for pistol ammo")
-	_check(SHOP.buy_supply(p, "health").is_empty() and p["supplies"]["health"] == 1 and p["coins"] == 670, "a medkit costs 250")
+	_check(SHOP.buy_supply(p, "health").is_empty() and p["supplies"]["health"] == 1 and p["coins"] == 550, "a medkit costs 250")
 	_check(SHOP.claim_supply_ad(p, "health").is_empty() and p["supplies"]["health"] == 2, "a medkit for an ad")
 	p["supplies"]["health"] = 5
-	_check(SHOP.buy_supply(p, "health") == "cap" and p["coins"] == 670, "supplies stack to 5, nothing is charged")
+	_check(SHOP.buy_supply(p, "health") == "cap" and p["coins"] == 550, "supplies stack to 5, nothing is charged")
 	_check(SHOP.buy_weapon(p, "shotgun") == "coins", "a shotgun is too expensive")
 	p["coins"] = 2000
 	_check(SHOP.buy_weapon(p, "shotgun").is_empty() and "shotgun" in p["owned"] and p["coins"] == 800, "buy a shotgun for 1200")

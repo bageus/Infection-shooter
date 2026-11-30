@@ -119,6 +119,10 @@ func _ready() -> void:
 	_gas_mask_icon.name = "Icon"
 	_gas_mask_icon.position = Vector2(26, 14)
 	_gas_mask_icon.size = Vector2(42, 38)
+	var gas_tint := ShaderMaterial.new() # greyed like the other HUD icons
+	gas_tint.shader = ICON_TINT
+	gas_tint.set_shader_parameter("tint", PALETTE.INK)
+	_gas_mask_icon.material = gas_tint
 	gas_mask_panel.add_child(_gas_mask_icon)
 	gas_mask_key.pressed.connect(_on_gas_mask_key_pressed)
 	weapon_name.hide()
@@ -252,6 +256,15 @@ func _make_banner(message: String, ink: Color) -> PanelContainer:
 	banner.add_theme_stylebox_override("panel", frame)
 	banner.add_child(text)
 	return banner
+
+
+## Brings every run readout up to date now. The HUD's process step pauses with the tree, so the pause menu's
+## changes (stock, weapon slots) call this to show at once.
+func refresh_now() -> void:
+	_update_vitals()
+	_update_weapon()
+	_update_key_buttons()
+	_update_gas_mask()
 
 
 func _process(delta: float) -> void:

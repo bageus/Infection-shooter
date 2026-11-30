@@ -27,6 +27,9 @@ static func begin(main: Node) -> void:
 		WALLET.mark_dirty()
 	main.set_meta(META, count)
 	main.set_meta(FROM_SHOP, web)
+	var player: Node = main.get("player")
+	if is_instance_valid(player):
+		player.set_meta(&"medkit_store", func() -> bool: return store_pickup(main))
 	var button := preload("res://game/bootstrap/app/web_medkit_button.gd").new()
 	main.add_child(button)
 	button.call("setup", main)
@@ -42,6 +45,18 @@ static func use(main: Node) -> bool:
 	main.set_meta(META, left - 1)
 	player.call("heal", HEAL, &"medkit")
 	player.call("play_item_sound", &"medkit_use")
+	return true
+
+
+## A medkit found on the floor joins the run's count while active medkit use is on, up to the stock cap; false
+## when it does not, so the pickup heals at once as before. shortcut: no floor-pickup cap of its own, the stock cap stands in.
+static func store_pickup(main: Node) -> bool:
+	if not bool(main.get_meta(&"active_medkits", false)) or not main.has_meta(META):
+		return false
+	var count := int(main.get_meta(META))
+	if count >= SHOP.SUPPLY_CAP:
+		return false
+	main.set_meta(META, count + 1)
 	return true
 
 

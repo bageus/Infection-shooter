@@ -27,11 +27,13 @@ func _process(_delta: float) -> void:
 	if cell == null:
 		return
 	var planning: Node = main.get("planning_mode")
-	cell.visible = bool(main.get_meta(&"active_medkits", false)) and int(main.get_meta(MEDKITS.META, 0)) > 0 and not bool(planning != null and planning.get("active"))
+	cell.visible = bool(main.get_meta(&"active_medkits", false)) and not bool(planning != null and planning.get("active"))
 	_shift_cells(cell.visible)
 	if not cell.visible:
 		return
-	_count.text = str(int(main.get_meta(MEDKITS.META)))
+	var count := int(main.get_meta(MEDKITS.META, 0))
+	_count.text = str(count)
+	cell.modulate = Color.WHITE if count > 0 else Color(1, 1, 1, 0.4) # shown at once, dimmed while empty
 	_key.text = _hud.action_label("medkit")
 	var rect: Rect2 = _hud.antidote_panel.get_global_rect()
 	cell.position = Vector2(rect.end.x + 8.0, rect.position.y)

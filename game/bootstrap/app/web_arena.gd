@@ -171,6 +171,10 @@ static func _stock_into_run(player: Node, profile: Dictionary, taken: Dictionary
 	while int(profile["supplies"].get("armor", 0)) > 0 and float(player.get("armor")) < float(player.get("max_armor")):
 		player.set("armor", minf(float(player.get("armor")) + SHOP.ARMOR_PLATE, float(player.get("max_armor"))))
 		profile["supplies"]["armor"] -= 1
+	# Each DNA is one control ampule: the critical threshold rises at once, as with a DNA pickup.
+	while int(profile["supplies"].get("dna", 0)) > 0:
+		player.get("infection_runtime").call("add_control_ampule")
+		profile["supplies"]["dna"] -= 1
 	return taken
 
 
@@ -184,6 +188,33 @@ static func sync_stock(main: Node) -> void:
 	main.set_meta(&"web_run", _stock_into_run(player, WALLET.profile(), main.get_meta(&"web_run")))
 	MEDKITS.add_stock(main)
 	WALLET.mark_dirty()
+	_refresh_hud(main)
+
+
+## Slots changed in the pause menu reach the live hero at once: its three weapon slots follow the shop's.
+## The carried ammo is left as it is.
+static func sync_slots(main: Node) -> void:
+	if not main.has_meta(&"web_run"):
+		return
+	var player: Node = main.get("player")
+	if not is_instance_valid(player):
+		return
+	var loadout: Dictionary = player.call("export_loadout")
+	loadout.erase("ammo")
+	var slots: Array = []
+	for raw: Variant in WALLET.profile()["slots"]:
+		var id := str(raw)
+		slots.append(int(SHOP.WEAPON_INDEX[id]) if not id.is_empty() else -1)
+	loadout["slots"] = slots
+	player.call("import_loadout", loadout)
+	_refresh_hud(main)
+
+
+## The HUD refreshes in its process step, which pauses with the tree; the pause menu's changes show at once.
+static func _refresh_hud(main: Node) -> void:
+	var hud := main.get_node_or_null("PrototypeHUD")
+	if hud != null and hud.has_method("refresh_now"):
+		hud.call("refresh_now")
 
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.
