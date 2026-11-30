@@ -3,6 +3,7 @@ extends Node3D
 ## and the player collects it by walking through it, which refills the armor bar.
 
 const BEACON := preload("res://game/features/pickups/public/pickup_beacon.gd")
+const TALLY := preload("res://game/features/pickups/public/pickup_tally.gd")
 const GLOW := Color(0.75, 0.85, 1.0)
 const CLOTH := Color(0.2, 0.24, 0.18)
 const PLATE := Color(0.42, 0.45, 0.48)
@@ -49,6 +50,7 @@ func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null and player.global_position.distance_to(global_position) <= COLLECT_DISTANCE and player.has_method("pickup_armor"):
 		player.call("pickup_armor")
+		TALLY.note_item("armor")
 		queue_free()
 
 

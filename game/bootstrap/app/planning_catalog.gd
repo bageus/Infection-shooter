@@ -322,7 +322,7 @@ func _migrate_scene_path(old_path: String) -> String:
 		return ""
 	var legacy_prop = "res://game/presentation/office_floor/public/props/"
 	if old_path.begins_with(legacy_prop) and old_path.ends_with(".tscn"):
-		if old_path.get_file() in ["planner_light.tscn", "darkness_zone.tscn", "environment_prop.tscn", "blood_decal.tscn"]:
+		if old_path.get_file() in ["planner_light.tscn", "darkness_zone.tscn", "dust_zone.tscn", "shooting_range_target.tscn", "environment_prop.tscn", "blood_decal.tscn"]:
 			return old_path
 		if old_path.get_file() == "07_table.tscn":
 			return old_path

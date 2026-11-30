@@ -15,6 +15,8 @@ const SHADER := preload("res://game/presentation/office_floor/darkness_zone.gdsh
 const DOOR_REACH := 1.5
 const DOOR_PROBE := 0.9
 const LIFTED_REACH := 0.35
+# Float noise leaves a hero standing on a room's wall edge a hair outside the rectangle; 1 cm still counts as inside.
+const EDGE_TOLERANCE := 0.01
 const MAX_BLOCKERS := 8
 const BLOCKER_REACH := 3.0
 const DOOR_PROBE_TOLERANCE := 0.3
@@ -308,7 +310,7 @@ func _player_inside() -> bool:
 	if _player == null:
 		return false
 	_refresh_rooms()
-	return _room_distance.get(room_id, INF) <= (LIFTED_REACH if _fade < 0.5 else 0.0)
+	return _room_distance.get(room_id, INF) <= (LIFTED_REACH if _fade < 0.5 else EDGE_TOLERANCE)
 
 
 ## Fog is solid; the camera still sees in through open doors and glass, wherever they meet this room.
@@ -414,9 +416,9 @@ func _hero_in_room() -> bool:
 	if _player == null:
 		return false
 	if room_id <= 0:
-		return _edge_distance(_player.global_position) <= 0.0
+		return _edge_distance(_player.global_position) <= EDGE_TOLERANCE
 	for zone in get_tree().get_nodes_in_group("darkness_zone"):
-		if zone.get("room_id") == room_id and zone.call("_edge_distance", _player.global_position) <= 0.0:
+		if zone.get("room_id") == room_id and zone.call("_edge_distance", _player.global_position) <= EDGE_TOLERANCE:
 			return true
 	return false
 

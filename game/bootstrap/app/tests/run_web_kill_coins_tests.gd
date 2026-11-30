@@ -5,6 +5,7 @@ const ARENA := preload("res://game/bootstrap/app/web_arena.gd")
 const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const MODE := preload("res://game/bootstrap/app/planning_map_mode.gd")
 const DIRECTOR := preload("res://game/features/spawning/public/wave_director.gd")
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const HUNGER := preload("res://game/features/infected/public/infected_hunger.tscn")
 const BRUTE := preload("res://game/features/infected/public/infected_brute.tscn")
 var failures := 0
@@ -56,7 +57,18 @@ func _run() -> void:
 	await process_frame
 	_check(WALLET.coins() == 3, "a killed brute pays 3, the summon pays nothing")
 	_check(main.has_meta(&"web_coins_label"), "the coin counter shows")
+	var punched := HUNGER.instantiate() as Node3D
+	main.enemies.add_child(punched)
+	await process_frame
+	CREDIT.hit(punched, &"melee", 99999.0)
+	await process_frame
+	_check(WALLET.coins() == 3 + 1 + 10, "a melee kill pays its price plus 10")
+	var stats: RefCounted = ARENA.stats(main)
+	_check(stats.get("kills") == 2 and stats.get("melee_kills") == 1, "the run counts kills and melee kills")
+	var summary: Dictionary = ARENA.summary(main)
+	_check(summary["kills"] == 2 and summary["melee"] == 1 and summary["by_kind"] == {"brute": 1, "hunger": 1} and summary["earned"] == 14, "the end screen summary reports the run")
 	MODE.restore(null, "")
+	_check(ARENA.summary(main).is_empty(), "a campaign map has no summary")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))
 	print("web kill coins tests: %d failures" % failures)
 	quit(1 if failures > 0 else 0)

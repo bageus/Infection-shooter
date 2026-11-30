@@ -10,7 +10,11 @@ const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const POOL := preload("res://game/bootstrap/app/web_arena_pool.gd")
 const WAVE_LOOT := preload("res://game/bootstrap/app/web_wave_loot.gd")
 const MEDKITS := preload("res://game/bootstrap/app/web_medkits.gd")
+const REWARDS := preload("res://game/bootstrap/app/web_rewards.gd")
+const COIN_HUD := preload("res://game/bootstrap/app/web_coin_hud.gd")
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const LEVEL_CAPTION := preload("res://game/bootstrap/app/level_caption.gd")
+const TUTORIAL_PRIZE := preload("res://game/bootstrap/app/web_tutorial_prize.gd")
 
 
 ## Safe to call again: the director's signals are connected once.
@@ -23,6 +27,7 @@ static func sync(main: Node, director: Node, level: String) -> void:
 	director.set("web_source", MAP_MODE.is_web)
 	if not director.has_meta(&"web_arena_bound"):
 		director.set_meta(&"web_arena_bound", true)
+		main.set_meta(&"web_director", director)
 		director.connect("wave_announced", _announce.bind(main))
 		director.connect("arena_cleared", _complete.bind(main))
 		var enemies: Node = main.get("enemies")
@@ -40,10 +45,55 @@ static func _watch_kills(enemy: Node, main: Node) -> void:
 
 
 static func _paid(position: Vector3, _excluded: Array, _death_id: int, enemy: Node, main: Node) -> void:
-	if MAP_MODE.is_web():
-		main.set_meta(&"web_last_kill", position)
-		WALLET.add_kill(_kind(enemy.scene_file_path))
-		_show_coins(main)
+	if not MAP_MODE.is_web():
+		return
+	main.set_meta(&"web_last_kill", position)
+	var kind := _kind(enemy.scene_file_path)
+	var hud := _hud(main)
+	for bonus in stats(main).record_kill(kind, WALLET.price(kind), str(enemy.get_meta(CREDIT.META, ""))):
+		WALLET.add_coins(int(bonus["coins"]))
+		hud.reward(int(bonus["coins"]), _caption(main, bonus))
+	WALLET.add_kill(kind)
+	hud.sync(WALLET.coins())
+
+
+## What a bonus popup says under its coins.
+static func _caption(main: Node, bonus: Dictionary) -> String:
+	match str(bonus["kind"]):
+		"melee":
+			return main.tr("webRewardMelee")
+		"skill":
+			return main.tr("webRewardSkill").replace("%d", str(REWARDS.SKILL_BATCH))
+	return main.tr("webRewardKills").replace("%d", str(bonus["at"]))
+
+
+## Tutorial kills are counted for the end screen only; they pay nothing.
+static func _watch_tutorial_kill(enemy: Node, main: Node) -> void:
+	if enemy.has_signal("blood_death") and not enemy.has_meta("summoned_by"):
+		enemy.connect("blood_death", _count_tutorial_kill.bind(enemy, main))
+
+
+static func _count_tutorial_kill(_position: Vector3, _excluded: Array, _death_id: int, enemy: Node, main: Node) -> void:
+	stats(main).record_kill(_kind(enemy.scene_file_path), 0, "")
+
+
+## What the end screen shows for a finished web run; empty on other maps.
+static func summary(main: Node) -> Dictionary:
+	if MAP_MODE.is_web() and str(main.get("current_level")) == TUTORIAL_PRIZE.MAP and main.has_meta(&"web_stats"):
+		return {"tutorial": true, "kills": stats(main).get("kills")}
+	if not MAP_MODE.is_web() or not main.has_meta(&"web_director"):
+		return {}
+	var run: RefCounted = stats(main)
+	var director: Node = main.get_meta(&"web_director")
+	return {"waves": maxi(int(director.get("web_wave")), 0), "kills": run.get("kills"), "earned": run.get("earned"),
+		"by_kind": run.get("by_kind"), "melee": run.get("melee_kills"), "skill": run.get("skill_kills")}
+
+
+## The run's kill stats and bonus coins, created with the first kill.
+static func stats(main: Node) -> RefCounted:
+	if not main.has_meta(&"web_stats"):
+		main.set_meta(&"web_stats", REWARDS.new())
+	return main.get_meta(&"web_stats")
 
 
 static func _kind(scene_path: String) -> String:
@@ -53,40 +103,55 @@ static func _kind(scene_path: String) -> String:
 	return "hunger"
 
 
-## Coin counter in the top right corner, created on first use.
+## The coin balance and reward popups, created on first use and synced to the wallet.
+static func _hud(main: Node) -> CanvasLayer:
+	if main.has_meta(&"web_coins_label"):
+		return main.get_meta(&"web_coins_label")
+	var hud: CanvasLayer = COIN_HUD.new()
+	main.add_child(hud)
+	hud.start(WALLET.coins())
+	main.set_meta(&"web_coins_label", hud)
+	return hud
+
+
 static func _show_coins(main: Node) -> void:
-	var label: Label = main.get_meta(&"web_coins_label") if main.has_meta(&"web_coins_label") else null
-	if label == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 50
-		label = Label.new()
-		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		label.offset_left = -240.0
-		label.offset_top = 12.0
-		label.offset_right = -16.0
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size", 24)
-		label.add_theme_constant_override("outline_size", 6)
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		layer.add_child(label)
-		main.add_child(layer)
-		main.set_meta(&"web_coins_label", label)
-	label.text = main.tr("webCoins").replace("%d", str(WALLET.coins()))
+	_hud(main).sync(WALLET.coins())
 
 
-## A new web run starts from the shop stock: bought and rented weapons (two free slots), ammo that fits,
+## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
+	var level := str(main.get("current_level"))
+	TUTORIAL_PRIZE.begin(level)
+	main.remove_meta(&"web_stats") # a new run counts from zero
+	if MAP_MODE.is_web() and level == TUTORIAL_PRIZE.MAP:
+		for enemy in main.get("enemies").get_children():
+			_watch_tutorial_kill(enemy, main)
+		main.get("enemies").child_entered_tree.connect(_watch_tutorial_kill.bind(main))
+	if main.has_meta(&"web_coins_label"):
+		main.get_meta(&"web_coins_label").start(WALLET.coins())
 	MEDKITS.begin(main)
 	if not MAP_MODE.is_web() or main.has_meta(&"web_run"):
 		return
 	var player: Node = main.get("player")
 	var profile := WALLET.profile()
-	for id in SHOP.take_run_weapons(profile):
-		player.call("pickup_weapon", SHOP.WEAPON_INDEX[id])
+	var loadout: Dictionary = player.call("export_loadout")
+	var slots: Array = []
+	for id: String in SHOP.take_run_slots(profile):
+		slots.append(int(SHOP.WEAPON_INDEX[id]))
+	while slots.size() < 3:
+		slots.append(-1)
+	loadout["slots"] = slots
+	player.call("import_loadout", loadout)
+	var taken := _stock_into_run(player, profile, {})
+	WALLET.mark_dirty()
+	main.set_meta(&"web_run", taken)
+
+
+## Puts shop stock into the live player: ammo that the held weapons can take, antidotes and armor up to their
+## maximum. `taken` records the ammo added per pack, so end_run can return what is unspent.
+static func _stock_into_run(player: Node, profile: Dictionary, taken: Dictionary) -> Dictionary:
 	var held: Array = player.call("carried_weapon_indices")
-	var taken := {}
 	for pack: String in SHOP.AMMO_WEAPONS:
 		var stock := int(profile["ammo"].get(pack, 0))
 		for index: int in SHOP.AMMO_WEAPONS[pack]:
@@ -95,7 +160,10 @@ static func begin_run(main: Node) -> void:
 				var baseline := int(gun.call("carried_ammo"))
 				var added := int(gun.call("add_reserve_ammo", stock))
 				profile["ammo"][pack] = stock - added
-				taken[pack] = [index, baseline, added]
+				if taken.has(pack):
+					taken[pack][2] += added
+				else:
+					taken[pack] = [index, baseline, added]
 				break
 	var syringes := mini(int(profile["supplies"].get("antidote", 0)), int(player.get("max_antidotes")) - int(player.get("antidotes")))
 	if syringes > 0 and bool(player.call("add_antidote", syringes)):
@@ -103,12 +171,27 @@ static func begin_run(main: Node) -> void:
 	while int(profile["supplies"].get("armor", 0)) > 0 and float(player.get("armor")) < float(player.get("max_armor")):
 		player.set("armor", minf(float(player.get("armor")) + SHOP.ARMOR_PLATE, float(player.get("max_armor"))))
 		profile["supplies"]["armor"] -= 1
+	return taken
+
+
+## Stock bought during a run goes straight into the live player, so the HUD shows it at once.
+static func sync_stock(main: Node) -> void:
+	if not main.has_meta(&"web_run"):
+		return
+	var player: Node = main.get("player")
+	if not is_instance_valid(player):
+		return
+	main.set_meta(&"web_run", _stock_into_run(player, WALLET.profile(), main.get_meta(&"web_run")))
+	MEDKITS.add_stock(main)
 	WALLET.mark_dirty()
-	main.set_meta(&"web_run", taken)
 
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.
-static func end_run(main: Node) -> void:
+static func end_run(main: Node, completed := false) -> void:
+	var screen: Variant = main.get("game_over")
+	if is_instance_valid(screen): # the end screen shows the run's numbers beside its buttons
+		screen.set("run_summary", summary(main))
+		screen.set("prize", TUTORIAL_PRIZE.prepare(str(main.get("current_level")), completed))
 	MEDKITS.end(main)
 	if not main.has_meta(&"web_run"):
 		return

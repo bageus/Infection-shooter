@@ -1,13 +1,19 @@
 extends RefCounted
-## Procedural broken-floor hole: jagged concrete rim, a dark depth centre, loose
-## chunks and bent rebar. The visuals are flat, and a solid core of BLOCK_RADIUS
-## stops walking into the centre, so the hole reads as a hole in the floor.
+## Procedural broken-floor hole: narrow jagged concrete rim fading into the floor, a deep inner wall
+## that falls into black, loose chunks and bent rebar. The floor mesh sits at y=0, so the depth is faked:
+## the black pit is shifted toward the camera (+Z), which shows a wide lit wall on the far side and a
+## thin one on the near side. A solid core of BLOCK_RADIUS stops walking into the centre.
 
-const RIM_OUTER := 1.35
+const RIM_OUTER := 1.05
+const FRINGE_OUTER := 1.3 # soft dust ring that fades the rim into the floor
+const PIT_SCALE := 0.5 # the black pit's size against the hole edge
+const PIT_SHIFT := 0.24 # metres the pit sits toward the camera
+const WALL_RINGS := 4
 const HOLE_RADIUS := 0.8
 const SEGMENTS := 28
 const RIM_Y := 0.012
 const DEPTH_Y := 0.022
+const WALL_Y := 0.026
 const BLOCK_RADIUS := 0.5 # metres from the centre that players cannot enter
 const BLOCK_HEIGHT := 1.0
 
@@ -17,7 +23,9 @@ static func build(root: Node3D, seed_value: int = 7) -> void:
 	rng.seed = seed_value
 	var edge := _edge_radii(rng)
 	_add(root, "Rim", _ring_mesh(edge), _concrete_material(rng), RIM_Y)
+	_add(root, "Fringe", _fringe_mesh(edge), _fringe_material(), RIM_Y - 0.004)
 	_add(root, "Depth", _depth_mesh(edge), _depth_material(), DEPTH_Y)
+	_add(root, "Wall", _wall_mesh(edge), _depth_material(), WALL_Y)
 	_add(root, "Chunks", _chunks_mesh(rng, edge), _chunk_material(), 0.0)
 	_add(root, "Rebar", _rebar_mesh(rng, edge), _rebar_material(), 0.0)
 	_add_block(root)
@@ -57,8 +65,8 @@ static func _ring_mesh(edge: Array[float]) -> ArrayMesh:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	for index in SEGMENTS:
-		var outer_a := _point(index, RIM_OUTER * (0.92 + 0.08 * sin(index * 2.3)), 0.0)
-		var outer_b := _point(index + 1, RIM_OUTER * (0.92 + 0.08 * sin((index + 1) * 2.3)), 0.0)
+		var outer_a := _point(index, _rim_radius(index), 0.0)
+		var outer_b := _point(index + 1, _rim_radius(index + 1), 0.0)
 		var inner_a := _point(index, edge[index], 0.0)
 		var inner_b := _point(index + 1, edge[(index + 1) % SEGMENTS], 0.0)
 		for vertex: Vector3 in [outer_a, inner_a, inner_b, outer_a, inner_b, outer_b]:
@@ -77,12 +85,67 @@ static func _depth_mesh(edge: Array[float]) -> ArrayMesh:
 		var centre_color := Color(0.0, 0.0, 0.0, 1.0)
 		var edge_color := Color(0.0, 0.0, 0.0, 1.0)
 		tool.set_color(centre_color)
-		tool.add_vertex(Vector3.ZERO)
+		tool.add_vertex(Vector3(0.0, 0.0, PIT_SHIFT))
 		tool.set_color(edge_color)
-		tool.add_vertex(_point(index + 1, edge[(index + 1) % SEGMENTS], 0.0))
+		tool.add_vertex(_pit_point(index + 1, edge))
 		tool.set_color(edge_color)
-		tool.add_vertex(_point(index, edge[index], 0.0))
+		tool.add_vertex(_pit_point(index, edge))
 	return tool.commit()
+
+
+## Inner concrete wall of the cut through the slab, from the hole edge to the shifted pit edge. Lit where it
+## faces the camera (the far, -Z side), dark on the near side, and fading to black with depth in WALL_RINGS steps.
+static func _wall_mesh(edge: Array[float]) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for index in SEGMENTS:
+		for ring in WALL_RINGS:
+			var near := float(ring) / WALL_RINGS
+			var far := float(ring + 1) / WALL_RINGS
+			var a0 := _wall_point(index, edge, near)
+			var b0 := _wall_point(index + 1, edge, near)
+			var a1 := _wall_point(index, edge, far)
+			var b1 := _wall_point(index + 1, edge, far)
+			for corner: Array in [[a0, index, near], [b0, index + 1, near], [a1, index, far], [b0, index + 1, near], [b1, index + 1, far], [a1, index, far]]:
+				tool.set_color(_wall_color(corner[1], corner[2]))
+				tool.add_vertex(corner[0])
+	return tool.commit()
+
+
+static func _pit_point(index: int, edge: Array[float]) -> Vector3:
+	return _point(index, edge[index % SEGMENTS] * PIT_SCALE, 0.0) + Vector3(0.0, 0.0, PIT_SHIFT)
+
+
+static func _wall_point(index: int, edge: Array[float], depth: float) -> Vector3:
+	return _point(index, edge[index % SEGMENTS], 0.0).lerp(_pit_point(index, edge), depth)
+
+
+## depth 0 is the cut edge (concrete grey), 1 is the pit (black); the steep falloff keeps the wall's lower half murky.
+static func _wall_color(index: int, depth: float) -> Color:
+	var angle := TAU * float(index % SEGMENTS) / float(SEGMENTS)
+	var lit := 0.5 - 0.5 * sin(angle) # 1 on the -Z side, 0 on the +Z side
+	return Color(0.3, 0.28, 0.26) * lerpf(0.25, 1.0, lit) * pow(1.0 - depth, 1.8)
+
+
+## Dust ring outside the rim: the same concrete grey, alpha 1 at the rim and 0 at FRINGE_OUTER, so the edge is not a hard line.
+static func _fringe_mesh(edge: Array[float]) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for index in SEGMENTS:
+		var inner_a := _point(index, _rim_radius(index), 0.0)
+		var inner_b := _point(index + 1, _rim_radius(index + 1), 0.0)
+		var outer_a := _point(index, FRINGE_OUTER * (0.9 + 0.1 * sin(index * 3.7)), 0.0)
+		var outer_b := _point(index + 1, FRINGE_OUTER * (0.9 + 0.1 * sin((index + 1) * 3.7)), 0.0)
+		for corner: Array in [[inner_a, 0.7], [outer_a, 0.0], [outer_b, 0.0], [inner_a, 0.7], [outer_b, 0.0], [inner_b, 0.7]]:
+			tool.set_color(Color(0.16, 0.15, 0.14, corner[1]))
+			tool.add_vertex(corner[0])
+	return tool.commit()
+
+
+static func _rim_radius(index: int) -> float:
+	return RIM_OUTER * (0.92 + 0.08 * sin(index * 2.3))
 
 
 static func _chunks_mesh(rng: RandomNumberGenerator, edge: Array[float]) -> ArrayMesh:
@@ -145,6 +208,15 @@ static func _depth_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+static func _fringe_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 

@@ -63,6 +63,8 @@ var _poll_clock := 0.0
 var _holes := {}
 var _web_timer := -1.0
 var _web_boss_wave := 0
+## Web arena: most living infected at once (the largest "alive" of the wave holes); the rest wait in the queue.
+var _web_alive_cap := 0
 var _web_done := false
 
 
@@ -163,6 +165,7 @@ func disarm() -> void:
 	web_wave = -1
 	_web_timer = -1.0
 	_web_boss_wave = 0
+	_web_alive_cap = 0
 	_web_done = false
 	_wave_clock = 0.0
 	_poll_clock = 0.0
@@ -332,7 +335,7 @@ func advance(delta: float) -> void:
 		_spawned[key] = _spawned[key].filter(func(enemy: Variant) -> bool: return is_instance_valid(enemy) and not bool(enemy.call("is_dead")))
 		own[key] = _spawned[key].size() + _backlog.filter(func(order: Dictionary) -> bool: return order["key"] == key).size()
 	# Infected still waiting in the backlog already hold their slots under the cap.
-	for order in _queue.step(delta, alive_count() + _backlog.size(), max_alive, own):
+	for order in _queue.step(delta, alive_count() + _backlog.size(), _web_alive_cap if web and _web_alive_cap > 0 else max_alive, own):
 		for index in order["enemies"].size():
 			_backlog.append({"key": str(order["id"]), "enemy": order["enemies"][index], "skin": order["skins"][index]})
 

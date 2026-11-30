@@ -1,6 +1,7 @@
 extends Node
 
 # Host-side effects. The infection runtime owns selection and cooldown state.
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const B := preload("res://game/features/infection/public/mutation_balance.gd")
 const SFX := preload("res://game/core/audio/public/sound_events.gd")
 var hybrids := preload("res://game/features/player/passive_hybrid_effects.gd").new(self)
@@ -125,7 +126,7 @@ func _spore_burst(location: Vector3) -> void:
 	if not is_instance_valid(player) or player.is_queued_for_deletion():
 		return
 	for enemy in _enemies_near(location, SPORE_RADIUS):
-		enemy.call("take_damage", SPORE_DAMAGE)
+		CREDIT.hit(enemy, &"skill", SPORE_DAMAGE)
 		enemy.call("apply_mutation_poison", 5.0, 5.0)
 
 
@@ -198,7 +199,7 @@ func _process(delta: float) -> void:
 			acid_pools.remove_at(i)
 			continue
 		for enemy in _enemies_near(pool["position"], ACID_POOL_RADIUS):
-			enemy.call("take_damage", ACID_DPS * delta)
+			CREDIT.hit(enemy, &"skill", ACID_DPS * delta)
 	if _weapons_dirty:
 		_update_weapons()
 
@@ -396,7 +397,7 @@ func _claw_tick(delta: float) -> void:
 		# Marked before the hit: a lethal hit reports its kill synchronously.
 		if float(enemy.get("health")) <= CLAW_DAMAGE:
 			_claw_kills[enemy.get_instance_id()] = _clock
-		enemy.call("take_damage", CLAW_DAMAGE)
+		CREDIT.hit(enemy, &"skill", CLAW_DAMAGE)
 
 
 func _blade_and_storm_tick(delta: float) -> void:
@@ -405,13 +406,13 @@ func _blade_and_storm_tick(delta: float) -> void:
 		_blade_tick = BLADE_TICK
 		if active_buff("bone_blades"):
 			for enemy in _enemies_near(player.global_position, BLADE_RADIUS):
-				enemy.call("take_damage", BLADE_DAMAGE)
+				CREDIT.hit(enemy, &"skill", BLADE_DAMAGE)
 	_storm_tick -= delta
 	if _storm_tick <= 0.0:
 		_storm_tick = STORM_INTERVAL
 		if active_buff("storm_pulse"):
 			for enemy in _enemies_near(player.global_position, STORM_RADIUS):
-				enemy.call("take_damage", STORM_DAMAGE)
+				CREDIT.hit(enemy, &"skill", STORM_DAMAGE)
 				enemy.call("apply_blast_stun", STORM_STUN, STORM_STUN_INTENSITY)
 
 

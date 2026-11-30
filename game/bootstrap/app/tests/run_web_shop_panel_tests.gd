@@ -56,7 +56,33 @@ func _run() -> void:
 	menu.set("screen_kind", "pause")
 	menu.refresh()
 	await process_frame
-	_check(menu.shop == null, "no shop outside the main menu")
+	_check(is_instance_valid(menu.shop), "the shop shows in the pause menu too, for purchases during a run")
+	# Slot strip: shown for a picked weapon, closed by a click elsewhere, and closed by choosing a slot (even the same one).
+	WALLET.profile()["owned"].append("sniper")
+	menu.shop._pick("sniper")
+	await process_frame
+	var row: Control = menu.shop._slot_row
+	_check(row.visible, "a picked weapon shows the slot strip")
+	var inside := InputEventMouseButton.new()
+	inside.button_index = MOUSE_BUTTON_LEFT
+	inside.pressed = true
+	inside.global_position = row.get_global_rect().get_center()
+	menu.shop._input(inside)
+	_check(row.visible, "a click on the strip is left to its buttons")
+	var away := InputEventMouseButton.new()
+	away.button_index = MOUSE_BUTTON_LEFT
+	away.pressed = true
+	away.global_position = Vector2(5, 5)
+	menu.shop._input(away)
+	_check(not row.visible and menu.shop._picked.is_empty(), "a click elsewhere closes the strip without assigning")
+	menu.shop._pick("sniper")
+	await process_frame
+	menu.shop._slot_row.get_child(1).pressed.emit()
+	_check(WALLET.profile()["slots"][1] == "sniper" and not menu.shop._slot_row.visible, "choosing slot 2 assigns it and closes the strip")
+	menu.shop._pick("sniper")
+	await process_frame
+	menu.shop._slot_row.get_child(1).pressed.emit()
+	_check(WALLET.profile()["slots"][1] == "sniper" and not menu.shop._slot_row.visible, "choosing the slot it is already in closes the strip")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))
 	menu.free()
 	await process_frame

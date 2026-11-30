@@ -28,9 +28,19 @@ class FakePlayer extends Node:
 	var armor := 0.0
 	var max_armor := 100.0
 
-	func pickup_weapon(index: int) -> bool:
-		held.append(index)
-		return true
+	var slots: Array = [0, -1, -1]
+
+	func export_loadout() -> Dictionary:
+		return {"slots": slots.duplicate(), "armor": armor, "ammo": []}
+
+	func import_loadout(loadout: Dictionary) -> void:
+		slots = loadout["slots"].duplicate()
+		var next: Array[int] = []
+		for index: int in slots:
+			if index >= 0:
+				next.append(index)
+		held = next
+		armor = float(loadout["armor"])
 
 	func carried_weapon_indices() -> Array[int]:
 		return held
@@ -70,9 +80,10 @@ func _init() -> void:
 	MODE.restore(null, "")
 	ARENA.begin_run(main)
 	_check(main.player.held == [0] and profile["ammo"]["pistol"] == 150, "a campaign map ignores the stock")
+	profile["slots"] = ["pistol", "ak", "shotgun"]
 	MODE.restore(null, "web")
 	ARENA.begin_run(main)
-	_check(main.player.held == [0, 4, 2] and profile["rented"].is_empty(), "rented AK then the owned shotgun are equipped")
+	_check(main.player.held == [0, 4, 2] and profile["rented"].is_empty(), "slotted AK (rented) and shotgun are equipped in slot order")
 	_check(main.player.weapons[0].reserve == 100 and profile["ammo"]["pistol"] == 60, "pistol ammo fills to capacity, the rest stays in stock")
 	_check(main.player.weapons[4].reserve == 100 and main.player.weapons[2].reserve == 34, "rifle and shotgun ammo go to the held weapons")
 	_check(main.player.antidotes == 5 and profile["supplies"]["antidote"] == 2, "antidotes top up to the maximum")
@@ -82,6 +93,15 @@ func _init() -> void:
 	_check(profile["ammo"]["pistol"] == 100, "unspent ammo (40 of 90 taken) returns to the stock")
 	ARENA.end_run(main)
 	_check(profile["ammo"]["pistol"] == 100, "ending twice returns nothing more")
+	main.set_meta(&"web_run", {})
+	main.set_meta(&"medkits_from_shop", true)
+	main.set_meta(&"medkits", 0)
+	main.player.weapons[0].reserve = 40
+	profile["ammo"]["pistol"] = 60
+	profile["supplies"]["health"] = 2
+	ARENA.sync_stock(main)
+	_check(main.player.weapons[0].reserve == 100 and profile["ammo"]["pistol"] == 0, "ammo bought mid-run reaches the held weapon at once")
+	_check(int(main.get_meta(&"medkits")) == 2 and profile["supplies"]["health"] == 0, "medkits bought mid-run join the run")
 	MODE.restore(null, "")
 	main.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WALLET.path))

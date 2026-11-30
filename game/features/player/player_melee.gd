@@ -5,6 +5,7 @@ extends RefCounted
 ## is blocked for COOLDOWN seconds (no indicator). Presentation of the pose is
 ## the animation driver's job; this owns timing and the effect on the world.
 
+const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const KICK := &"kick"
 const PUNCH := &"punch"
 const COOLDOWN := 2.0
@@ -91,7 +92,7 @@ func _punch_impact() -> void:
 		var offset: Vector3 = _flat_offset(enemy)
 		if offset.length() - _host._body_radius(enemy) > PUNCH_REACH or offset.normalized().dot(forward) <= 0.0:
 			continue
-		enemy.call("take_damage", _host._scented(enemy, PUNCH_DAMAGE))
+		CREDIT.hit(enemy, &"melee", _host._scented(enemy, PUNCH_DAMAGE))
 		SFX.play(enemy, &"loud_flesh_hit_1")
 		if enemy.has_method("apply_skill_push"):
 			enemy.call("apply_skill_push", forward, PUNCH_ENEMY_PUSH)

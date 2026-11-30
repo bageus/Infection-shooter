@@ -97,7 +97,7 @@ const WAVE_MAX := 200
 
 
 static func default_web() -> Dictionary:
-	return {"role": "wave", "add": 2, "min": 5, "max": 40, "health_step": 5.0, "damage_step": 5.0, "unlocks": [], "boss_wave": 10}
+	return {"role": "wave", "add": 2, "min": 5, "max": 40, "alive": 60, "health_step": 5.0, "damage_step": 5.0, "unlocks": [], "boss_wave": 10}
 
 
 static func default_unlock() -> Dictionary:
@@ -111,7 +111,7 @@ static func sanitize_web(raw: Variant) -> Dictionary:
 	var source: Dictionary = raw
 	if str(source.get("role", "")) in WEB_ROLES:
 		web["role"] = str(source["role"])
-	for key: String in ["add", "min", "max"]:
+	for key: String in ["add", "min", "max", "alive"]:
 		if _number(source.get(key)):
 			web[key] = clampi(int(source[key]), 0 if key == "add" else 1, COUNT_MAX)
 	web["max"] = maxi(int(web["max"]), int(web["min"]))

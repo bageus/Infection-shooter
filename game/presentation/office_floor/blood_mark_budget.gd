@@ -123,6 +123,7 @@ func _admit(definition: Dictionary, surface: Dictionary, evict: bool = true) -> 
 	_surfaces[key] = state
 	if keep:
 		_kept.append(_next_id)
+		@warning_ignore("integer_division")
 		if evict and _kept.size > mini(KEPT_LIMIT, limit / 2):
 			_retire(_kept.first)
 	else:
