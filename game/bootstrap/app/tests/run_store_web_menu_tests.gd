@@ -57,7 +57,10 @@ func _menu_checks() -> void:
 	_check(hints != null and hints.text == "Вспомогательные указатели", "Floor hints are renamed to auxiliary markers")
 	_check(dialog.find_child("Counter_show_fps", true, false) != null, "Debug build keeps the FPS counter row")
 	menu.close_dialog()
+	# Finish teardown before quitting, or the menu's click stream reports as leaked.
 	frontend.queue_free()
+	current_scene = null
+	await process_frame
 	await process_frame
 
 
