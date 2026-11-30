@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Hidden unless active medkit use is on, and while planning. The key is the "medkit" action (settings).
 const MEDKITS := preload("res://game/bootstrap/app/web_medkits.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
+const PLANNING_MAP_MODE := preload("res://game/bootstrap/app/planning_map_mode.gd")
 const SLOT := 82.0 # cell width 74 plus the 8 px gap
 
 var main: Node
@@ -27,7 +28,8 @@ func _process(_delta: float) -> void:
 	if cell == null:
 		return
 	var planning: Node = main.get("planning_mode")
-	cell.visible = bool(main.get_meta(&"active_medkits", false)) and not bool(planning != null and planning.get("active"))
+	var hidden_by_pause: bool = main.get("_pause_open") == true and not PLANNING_MAP_MODE.is_web() # the HUD is hidden in a desktop pause
+	cell.visible = bool(main.get_meta(&"active_medkits", false)) and not bool(planning != null and planning.get("active")) and not hidden_by_pause
 	_shift_cells(cell.visible)
 	if not cell.visible:
 		return
