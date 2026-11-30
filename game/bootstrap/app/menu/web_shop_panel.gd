@@ -19,6 +19,9 @@ const GAP := 8
 const SCROLLBAR_GAP := 16
 ## The ad icon is drawn twice its old size (about 13 px wide) in its button.
 const AD_ICON_WIDTH := 26
+## The coin that stands in for the word "buy" on a purchase button.
+const COIN_ICON_WIDTH := 18
+const EMPTY_SLOT := "—" ## a disabled button where a card has no coin price or no ad
 
 var menu: Control
 var coins_label: Label
@@ -238,7 +241,7 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 		return
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	row.add_child(_button(menu.text("shopBuy") + "  " + str(offer["price"]), SHOP.buy_weapon.bind(profile, id), int(offer["price"]) > 0))
+	row.add_child(_coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id)))
 	if id in profile["rented"]:
 		row.add_child(STYLE.label(menu.text("shopRented"), 12))
 	elif int(offer["rent"]) > 0:
@@ -247,15 +250,33 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 		row.add_child(_ad_button(SHOP.rent_weapon.bind(profile, id, true)))
 
 
-## Buy for coins and the free-ad button, one above the other, so both read in full in a narrow card.
+## Every card has two buttons, one above the other: the coin purchase and the free ad. A card without a
+## coin price or without an ad shows a disabled button in that place, so all cards keep the same layout.
 func _offer_buttons(column: Control, price: int, ad: bool, buy: Callable, claim: Callable) -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 4)
 	column.add_child(stack)
-	if price > 0:
-		stack.add_child(_button(menu.text("shopBuy") + "  " + str(price), buy, true))
-	if ad:
-		stack.add_child(_ad_button(claim))
+	stack.add_child(_coin_button(price, buy) if price > 0 else _empty_slot())
+	stack.add_child(_ad_button(claim) if ad else _empty_slot())
+
+
+## The purchase button: the price with the coin icon in front of it.
+func _coin_button(price: int, buy: Callable) -> Button:
+	var button := _button(str(price), buy, price > 0)
+	button.icon = ICONS.texture("coin")
+	button.expand_icon = false
+	button.add_theme_constant_override("icon_max_width", COIN_ICON_WIDTH)
+	return button
+
+
+func _empty_slot() -> Button:
+	var button := STYLE.button(EMPTY_SLOT, _noop, true)
+	_fit(button)
+	return button
+
+
+func _noop() -> void:
+	pass
 
 
 func _button(label: String, action: Callable, enabled: bool) -> Button:
@@ -279,6 +300,7 @@ func _fit(button: Button) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 11)
+	STYLE.compact(button) # same height for every button, with or without an icon
 
 
 ## Runs a shop action; a refusal (too few coins, stock full) changes nothing and the panel just redraws.
