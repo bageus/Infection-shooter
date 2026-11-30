@@ -46,7 +46,7 @@ func _menu_checks() -> void:
 	if tutorial != null:
 		var gift := tutorial.find_child("TutorialGift", false, false)
 		_check((gift != null) == (not WALLET.is_beaten(TUTORIAL)), "Tutorial gift shows until the tutorial is beaten")
-	menu.activate("settings")
+	menu.call("_open_dialog", "settings") # not activate(): that plays the click sound, which outlives the test
 	await process_frame
 	var dialog: Control = menu.modal
 	_check(dialog.find_child("ActiveMedkits", true, false) == null, "Store build has no active medkits row")
