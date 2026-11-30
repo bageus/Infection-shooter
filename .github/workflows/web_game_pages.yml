@@ -34,6 +34,7 @@ jobs:
           cp /tmp/tpl/templates/web_* ~/.local/share/godot/export_templates/$v/
       - name: Shrink assets for Web (CI tree only, not committed)
         run: |
+          sudo apt-get update -q
           sudo apt-get install -y -q ffmpeg python3-pil
           python3 tools/web_shrink_imports.py .
       - name: Import
