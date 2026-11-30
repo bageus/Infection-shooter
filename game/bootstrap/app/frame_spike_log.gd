@@ -118,7 +118,7 @@ func _average(delta: float, msec: float, tree: SceneTree) -> void:
 	var file := FileAccess.open(_path, FileAccess.READ_WRITE if FileAccess.file_exists(_path) else FileAccess.WRITE)
 	if file != null:
 		file.seek_end()
-		file.store_line("# avg t=%.1fs probe=%d frames=%d frame=%.1fms process=%.1f physics=%.1f enemies=%d chasing=%d hz=%d steps=%.2f" % [Time.get_ticks_msec() / 1000.0, probe_mode, _avg_frames, _avg_msec / _avg_frames, _avg_process / _avg_frames, _avg_physics / _avg_frames, tree.get_nodes_in_group("infected_alive").size() if tree != null else 0, _enemy_states(tree)[1] if tree != null else 0, Engine.physics_ticks_per_second, float(Engine.get_physics_frames() - _avg_steps_at) / _avg_frames])
+		file.store_line("# avg t=%.1fs probe=%d frames=%d frame=%.1fms process=%.1f physics=%.1f enemies=%d chasing=%d hz=%d steps=%.2f tiers=%s alert_tiers=%s" % [Time.get_ticks_msec() / 1000.0, probe_mode, _avg_frames, _avg_msec / _avg_frames, _avg_process / _avg_frames, _avg_physics / _avg_frames, tree.get_nodes_in_group("infected_alive").size() if tree != null else 0, _enemy_states(tree)[1] if tree != null else 0, Engine.physics_ticks_per_second, float(Engine.get_physics_frames() - _avg_steps_at) / _avg_frames, _tiers(tree, false), _tiers(tree, true)])
 	_avg_age = 0.0
 	_avg_steps_at = -1
 	_avg_frames = 0
@@ -190,6 +190,24 @@ func _write(msec: float, resources: int, nodes: int, tree: SceneTree, woke: int,
 
 
 # Living infected that are asleep (far and unaware) and that are hunting the hero: [asleep, chasing].
+## Living enemies by simulation tier, as "near/mid/lazy/far" (alerted only when `alerted_only`): near = full simulation
+## range, mid = in view past it, lazy = out of view past it, far = beyond the sleep distance (ticks every 12th step).
+func _tiers(tree: SceneTree, alerted_only: bool) -> String:
+	var player := tree.get_first_node_in_group("player") as Node3D if tree != null else null
+	if player == null:
+		return "-"
+	var counts := [0, 0, 0, 0]
+	for enemy in tree.get_nodes_in_group("infected_alive"):
+		if alerted_only and not (enemy.has_method("is_alerted") and bool(enemy.call("is_alerted"))):
+			continue
+		var full: float = enemy.get("full_simulation_distance")
+		var sleep: float = enemy.get("sleep_distance")
+		var distance_sq := (enemy as Node3D).global_position.distance_squared_to(player.global_position)
+		var tier := 0 if distance_sq < full * full else (3 if distance_sq > sleep * sleep else (2 if bool(enemy.get("offscreen")) else 1))
+		counts[tier] += 1
+	return "%d/%d/%d/%d" % counts
+
+
 func _enemy_states(tree: SceneTree) -> Array:
 	var asleep := 0
 	var chasing := 0
