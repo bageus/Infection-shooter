@@ -105,7 +105,7 @@ func _build() -> void:
 		_:
 			var prefix: String = {"quit": "exit", "main": "leave", "restart": "retry"}[kind]
 			_heading(prefix + "Title")
-			_copy(prefix + "Copy")
+			_copy("leaveCopyWeb" if kind == "main" and view.shop_enabled else prefix + "Copy")
 			_button("confirm", view.dispatch.bind(kind))
 			_button("cancel", view.close_dialog)
 

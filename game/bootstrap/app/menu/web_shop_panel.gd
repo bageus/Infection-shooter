@@ -24,6 +24,12 @@ const COIN_ICON_WIDTH := 18
 ## Card rows keep the same height whatever the card holds: two lines for the title, two for the info text.
 const TITLE_HEIGHT := 34.0
 const INFO_HEIGHT := 30.0
+## Every card's button zone is two fixed-height places pinned to the card's bottom, so buttons line up in each row.
+const BUTTON_HEIGHT := 36.0
+## A rentable weapon shows its rent button instead of the buy button every other period.
+const RENT_PERIOD := 20.0
+## Width of the right-hand column holding the slot number, the same in every loadout cell.
+const SLOT_NUMBER_WIDTH := 28.0
 
 var menu: Control
 var coins_label: Label
@@ -32,6 +38,8 @@ var _pending_ad: Callable
 var _built_width := -1.0
 var _picked := "" ## weapon whose slot buttons are showing
 var _slot_row: Control ## the 1-3 strip; hidden unless a weapon is picked
+var _rent_phase := false ## true while rentable weapons show rent instead of buy
+var _swap_buttons: Array[Array] = [] ## [buy button, rent button] of each rentable weapon card
 
 
 func setup(owner_menu: Control) -> void:
@@ -67,6 +75,11 @@ func setup(owner_menu: Control) -> void:
 	body.add_theme_constant_override("separation", 8)
 	margin.add_child(body)
 	resized.connect(_on_resized)
+	var rotation := Timer.new()
+	rotation.wait_time = RENT_PERIOD
+	rotation.timeout.connect(_toggle_rent)
+	add_child(rotation)
+	rotation.start()
 	WALLET.grant_debug_coins()
 	rebuild()
 
@@ -97,7 +110,8 @@ func rebuild() -> void:
 		body.remove_child(child)
 		child.queue_free()
 	var profile := WALLET.profile()
-	coins_label.text = menu.text("shopCoins").replace("%d", str(profile["coins"]))
+	coins_label.text = str(profile["coins"]) # the coin icon next to it says what it is
+	_swap_buttons.clear()
 	body.add_child(_heading("shopLoadout"))
 	body.add_child(_loadout(profile))
 	body.add_child(_heading("shopAmmo"))
@@ -147,14 +161,23 @@ func _loadout(profile: Dictionary) -> Control:
 func _loadout_cell(profile: Dictionary, id: String) -> Button:
 	var held := SHOP.held(profile, id)
 	var slot: int = profile["slots"].find(id)
-	var cell := STYLE.button("%d" % (slot + 1) if slot >= 0 else "", _pick.bind(id), not held)
+	var cell := STYLE.button("", _pick.bind(id), not held)
 	cell.icon = ICONS.texture(id)
 	cell.expand_icon = true
 	cell.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.custom_minimum_size = Vector2(0, 44)
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.clip_text = true
-	cell.add_theme_font_size_override("font_size", 11)
+	# The number is its own label in a fixed column on the right, so it sits on one vertical line in every cell.
+	var number := STYLE.label("%d" % (slot + 1) if slot >= 0 else "", 11)
+	number.name = "SlotNumber"
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	number.set_anchors_preset(Control.PRESET_FULL_RECT)
+	number.anchor_left = 1.0
+	number.offset_left = -SLOT_NUMBER_WIDTH
+	number.offset_right = -8.0
+	cell.add_child(number)
 	cell.modulate = Color.WHITE if held else Color(1, 1, 1, 0.3)
 	return cell
 
@@ -251,44 +274,105 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	if id in profile["owned"]:
 		column.add_child(STYLE.label("✓ " + menu.text("shopOwned"), 12))
 		return
+	var first: Control = _coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id))
 	var second: Control = null
 	if id in profile["rented"]:
 		second = STYLE.label(menu.text("shopRented"), 12)
-	elif int(offer["rent"]) > 0:
-		second = _button(menu.text("shopRent") + "  " + str(offer["rent"]), SHOP.rent_weapon.bind(profile, id), true)
 	elif bool(offer["rent_ad"]):
 		second = _ad_button(SHOP.rent_weapon.bind(profile, id, true))
-	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_weapon.bind(profile, id)), second)
+	if int(offer["rent"]) > 0 and id not in profile["rented"]:
+		# Rent takes the buy button's place now and then: both stacked in one place, one visible.
+		var rent := _coin_button(int(offer["rent"]), SHOP.rent_weapon.bind(profile, id), menu.text("shopRent"))
+		var swap := Control.new()
+		swap.add_child(first)
+		swap.add_child(rent)
+		first.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_swap_buttons.append([first, rent])
+		first = swap
+	_offer_buttons(column, first, second)
+	_apply_rent_phase()
 
 
-## The card's buttons: the coin purchase on top, the second offer (ad or rent) under it. The second place is kept
-## when a card has no second offer, so the purchase buttons line up across each row.
+## The card's button zone: two equal places side by side at the bottom, the purchase on the left, the second
+## offer (ad) on the right. A missing second offer leaves its place empty, so every button of a grid row is
+## at the same height.
 func _offer_buttons(column: Control, first: Control, second: Control) -> void:
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(filler)
-	var stack := VBoxContainer.new()
+	var stack := HBoxContainer.new() # both offers on one line, each in its own half of the card
 	stack.add_theme_constant_override("separation", 4)
 	column.add_child(stack)
-	stack.add_child(first)
-	stack.add_child(second if second != null else _reserved_slot())
+	stack.add_child(_place(first))
+	stack.add_child(_place(second))
 
 
-## The purchase button: the price with the coin icon in front of it.
-func _coin_button(price: int, buy: Callable) -> Button:
-	var button := _button(str(price), buy, price > 0)
-	button.icon = ICONS.texture("coin")
-	button.expand_icon = false
-	button.add_theme_constant_override("icon_max_width", COIN_ICON_WIDTH)
+## A fixed-height place; the control (or nothing) fills it.
+func _place(content: Control) -> Control:
+	var place := Control.new()
+	place.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if content != null:
+		place.add_child(content)
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return place
+
+
+## A purchase price is the coin icon in front of the number; `suffix` (the rent button's caption) goes after it.
+func _coin_button(price: int, buy: Callable, suffix := "") -> Button:
+	var button := _button("", buy, price > 0)
+	_icon_caption(button, "coin", COIN_ICON_WIDTH, str(price), suffix)
 	return button
 
 
-## An invisible stand-in with the height of a button, for a card's missing second offer.
-func _reserved_slot() -> Control:
-	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(0, 30)
-	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return slot
+## The icon and the caption as one group in the middle of the button (a Button's own icon cannot be centred
+## beside its text). The caption is kept in the "caption" meta for lookups.
+func _icon_caption(button: Button, icon_id: String, icon_width: int, caption: String, sub := "") -> void:
+	button.set_meta("caption", caption + (" " + sub if not sub.is_empty() else ""))
+	var group := HBoxContainer.new()
+	group.alignment = BoxContainer.ALIGNMENT_CENTER
+	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	group.add_theme_constant_override("separation", 6)
+	var texture := ICONS.texture(icon_id)
+	var icon := TextureRect.new()
+	icon.texture = texture
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(icon_width, icon_width * texture.get_height() / float(texture.get_width()))
+	group.add_child(icon)
+	var label := STYLE.label(caption.to_upper(), 11)
+	label.add_theme_color_override("font_color", Color.WHITE if icon_id == "ad" else STYLE.INK)
+	group.add_child(label)
+	var content: Control = group
+	if not sub.is_empty():
+		# The rent button: coin and price on the first line, the caption under them.
+		var lines := VBoxContainer.new()
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lines.add_theme_constant_override("separation", 0)
+		lines.add_child(group)
+		var note := STYLE.label(sub.to_upper(), 9)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.add_theme_color_override("font_color", STYLE.MUTED)
+		lines.add_child(note)
+		content = lines
+	button.add_child(content)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## Buy and rent share one place on a rentable weapon's card; the rotation shows one of them.
+func _toggle_rent() -> void:
+	_rent_phase = not _rent_phase
+	_apply_rent_phase()
+
+
+func _apply_rent_phase() -> void:
+	for pair in _swap_buttons:
+		if is_instance_valid(pair[0]) and is_instance_valid(pair[1]):
+			pair[0].visible = not _rent_phase
+			pair[1].visible = _rent_phase
 
 
 func _button(label: String, action: Callable, enabled: bool) -> Button:
@@ -299,14 +383,11 @@ func _button(label: String, action: Callable, enabled: bool) -> Button:
 
 ## The free-ad button: the atlas ad icon with the word "FREE" (shopAd). Red-framed, so it stands out from the coin purchase.
 func _ad_button(grant: Callable) -> Button:
-	var button := STYLE.button(menu.text("shopAd"), _watch_ad.bind(grant), false)
+	var button := STYLE.button("", _watch_ad.bind(grant), false)
 	_fit(button)
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(state, _ad_box(state == "pressed"))
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.icon = ICONS.texture("ad")
-	button.expand_icon = false
-	button.add_theme_constant_override("icon_max_width", AD_ICON_WIDTH)
+	_icon_caption(button, "ad", AD_ICON_WIDTH, menu.text("shopAd"))
 	return button
 
 
@@ -325,6 +406,11 @@ func _fit(button: Button) -> void:
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 11)
 	STYLE.compact(button) # same height for every button, with or without an icon
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for state: String in ["normal", "disabled", "hover", "focus", "pressed"]:
+		var box := button.get_theme_stylebox(state)
+		box.content_margin_left = 6 # equal margins, so the icon and price sit in the button's middle
+		box.content_margin_right = 6
 
 
 ## Runs a shop action; a refusal (too few coins, stock full) changes nothing and the panel just redraws.
