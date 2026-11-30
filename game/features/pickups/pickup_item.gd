@@ -3,6 +3,7 @@ extends Area3D
 enum PickupType { MEDKIT, AMMO_PISTOL, AMMO_UZI, AMMO_SHOTGUN, ANTIDOTE, DNA, AMMO_WEAPONS }
 
 const BEACON := preload("res://game/features/pickups/public/pickup_beacon.gd")
+const TALLY := preload("res://game/features/pickups/public/pickup_tally.gd")
 ## Every DNA pickup, wherever it comes from (planner, infected drop, scene), gets this marker.
 const DNA_BEACON_COLOR := Color(0.3, 1.0, 0.2)
 const DNA_BEACON_GLOW := 0.45
@@ -150,10 +151,22 @@ func _on_body_entered(body: Node) -> void:
 						break
 	if accepted:
 		_consumed = true
+		_tally()
 		_play_pickup_sound(body)
 		queue_free()
 	elif not is_processing():
 		set_process(true)
+
+
+# What the web tutorial prize counts (pickup_tally.gd).
+func _tally() -> void:
+	match pickup_type:
+		PickupType.MEDKIT: TALLY.note_item("medkit")
+		PickupType.DNA: TALLY.note_item("dna")
+		PickupType.AMMO_PISTOL: TALLY.note_ammo("PISTOL", amount)
+		PickupType.AMMO_UZI: TALLY.note_ammo("UZI", amount)
+		PickupType.AMMO_SHOTGUN: TALLY.note_ammo("SHOTGUN", amount)
+		PickupType.AMMO_WEAPONS: TALLY.note_ammo(weapon_names[0] if not weapon_names.is_empty() else "", amount)
 
 
 # Sounds play on the collector, which outlives this pickup (ADR-0018).

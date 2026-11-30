@@ -1,5 +1,7 @@
 extends Area3D
 
+const TALLY := preload("res://game/features/pickups/public/pickup_tally.gd")
+
 @export var heal_amount: float = 35.0
 var _consumed := false
 
@@ -17,6 +19,7 @@ func _on_body_entered(body: Node) -> void:
 	if not accepted:
 		_consumed = false
 		return
+	TALLY.note_item("medkit")
 	if body.has_method("play_item_sound"):
 		body.call("play_item_sound", &"medkit_pickup")
 		body.call("play_item_sound", &"medkit_use")

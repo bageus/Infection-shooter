@@ -13,6 +13,7 @@
     "public/loot_config.gd",
     "public/loot_drop.gd",
     "public/pickup_beacon.gd",
+    "public/pickup_tally.gd",
     "public/armor_pickup.tscn",
     "public/armor_pickup.gd",
     "public/key_pickup.tscn",

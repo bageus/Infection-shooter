@@ -10,6 +10,7 @@ const PLATFORM := preload("res://game/infrastructure/platform/public/platform.gd
 const CHECKPOINT := preload("res://game/bootstrap/app/checkpoint_progress.gd")
 const WEB_SHOP := preload("res://game/bootstrap/app/menu/web_shop_panel.gd")
 const WEB_SUMMARY := preload("res://game/bootstrap/app/menu/web_run_summary.gd")
+const WEB_PRIZE := preload("res://game/bootstrap/app/menu/web_tutorial_prize_panel.gd")
 const DIALOG := preload("res://game/bootstrap/app/menu/menu_dialog.gd")
 const BACKGROUNDS := {
 	"main": preload("res://assets/interface/backgrounds/main.png"),
@@ -39,6 +40,9 @@ var shop_enabled := false
 var shop: Control
 ## Arena run numbers shown beside the victory and defeat buttons (web_arena.summary); empty hides the panel.
 var run_summary := {}
+## Tutorial prize rows shown on the victory menu (web_tutorial_prize.prepare); claimed rows are removed.
+var prize: Array = []
+var prize_card: Control
 var summary_panel: Control
 var _click_player: AudioStreamPlayer
 var _music: AudioStreamPlayer
@@ -127,11 +131,19 @@ func refresh() -> void:
 		shop = WEB_SHOP.new()
 		add_child(shop)
 		shop.setup(self)
+	if is_instance_valid(prize_card):
+		remove_child(prize_card)
+		prize_card.queue_free()
+	prize_card = null
+	if not prize.is_empty() and screen_kind == "complete":
+		prize_card = WEB_PRIZE.new()
+		add_child(prize_card)
+		prize_card.setup(self, prize)
 	if is_instance_valid(summary_panel):
 		remove_child(summary_panel)
 		summary_panel.queue_free()
 	summary_panel = null
-	if not run_summary.is_empty() and screen_kind in ["failed", "complete"]:
+	if not run_summary.is_empty() and screen_kind in ["failed", "complete"] and prize.is_empty():
 		summary_panel = WEB_SUMMARY.new()
 		add_child(summary_panel)
 		summary_panel.setup(self, run_summary)

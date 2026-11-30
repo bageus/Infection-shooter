@@ -14,6 +14,7 @@ const REWARDS := preload("res://game/bootstrap/app/web_rewards.gd")
 const COIN_HUD := preload("res://game/bootstrap/app/web_coin_hud.gd")
 const CREDIT := preload("res://game/features/player/public/kill_credit.gd")
 const LEVEL_CAPTION := preload("res://game/bootstrap/app/level_caption.gd")
+const TUTORIAL_PRIZE := preload("res://game/bootstrap/app/web_tutorial_prize.gd")
 
 
 ## Safe to call again: the director's signals are connected once.
@@ -66,8 +67,20 @@ static func _caption(main: Node, bonus: Dictionary) -> String:
 	return main.tr("webRewardKills").replace("%d", str(bonus["at"]))
 
 
+## Tutorial kills are counted for the end screen only; they pay nothing.
+static func _watch_tutorial_kill(enemy: Node, main: Node) -> void:
+	if enemy.has_signal("blood_death") and not enemy.has_meta("summoned_by"):
+		enemy.connect("blood_death", _count_tutorial_kill.bind(enemy, main))
+
+
+static func _count_tutorial_kill(_position: Vector3, _excluded: Array, _death_id: int, enemy: Node, main: Node) -> void:
+	stats(main).record_kill(_kind(enemy.scene_file_path), 0, "")
+
+
 ## What the end screen shows for a finished web run; empty on other maps.
 static func summary(main: Node) -> Dictionary:
+	if MAP_MODE.is_web() and str(main.get("current_level")) == TUTORIAL_PRIZE.MAP and main.has_meta(&"web_stats"):
+		return {"tutorial": true, "kills": stats(main).get("kills")}
 	if not MAP_MODE.is_web() or not main.has_meta(&"web_director"):
 		return {}
 	var run: RefCounted = stats(main)
@@ -108,7 +121,13 @@ static func _show_coins(main: Node) -> void:
 ## A new web run starts from the shop stock: the weapons in the shop's three slots, ammo that fits,
 ## antidotes and armor. Stock that does not fit stays in the shop.
 static func begin_run(main: Node) -> void:
+	var level := str(main.get("current_level"))
+	TUTORIAL_PRIZE.begin(level)
 	main.remove_meta(&"web_stats") # a new run counts from zero
+	if MAP_MODE.is_web() and level == TUTORIAL_PRIZE.MAP:
+		for enemy in main.get("enemies").get_children():
+			_watch_tutorial_kill(enemy, main)
+		main.get("enemies").child_entered_tree.connect(_watch_tutorial_kill.bind(main))
 	if main.has_meta(&"web_coins_label"):
 		main.get_meta(&"web_coins_label").start(WALLET.coins())
 	MEDKITS.begin(main)
@@ -168,10 +187,11 @@ static func sync_stock(main: Node) -> void:
 
 
 ## Ammo taken into the run and not spent goes back to the shop stock; safe to call twice.
-static func end_run(main: Node) -> void:
+static func end_run(main: Node, completed := false) -> void:
 	var screen: Variant = main.get("game_over")
 	if is_instance_valid(screen): # the end screen shows the run's numbers beside its buttons
 		screen.set("run_summary", summary(main))
+		screen.set("prize", TUTORIAL_PRIZE.prepare(str(main.get("current_level")), completed))
 	MEDKITS.end(main)
 	if not main.has_meta(&"web_run"):
 		return

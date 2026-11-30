@@ -493,7 +493,12 @@
     "checkpointLabel": "Контрольная точка",
     "newWarning": "Весь прогресс кампании будет сброшен.",
     "modeWeb": "Режим: веб",
-    "modeDesktop": "Режим: десктоп"
+    "modeDesktop": "Режим: десктоп",
+    "tutPrizeTitle": "Призы за обучение",
+    "tutPrizeOnce": "Призы выдаются по одному: нажмите «Получить», чтобы забрать каждый.",
+    "tutPrizeAmmo": "Патроны: %s",
+    "tutPrizeClaim": "Получить",
+    "tutStatsTitle": "Статистика обучения"
   },
   "en": {
     "creditsAudio": "Sounds (attribution required):",
@@ -989,6 +994,11 @@
     "checkpointLabel": "Checkpoint",
     "newWarning": "All campaign progress will be reset.",
     "modeWeb": "Mode: web",
-    "modeDesktop": "Mode: desktop"
+    "modeDesktop": "Mode: desktop",
+    "tutPrizeTitle": "Training rewards",
+    "tutPrizeOnce": "Prizes come one at a time: press Claim to take each one.",
+    "tutPrizeAmmo": "Ammo: %s",
+    "tutPrizeClaim": "Claim",
+    "tutStatsTitle": "Training stats"
   }
 }
