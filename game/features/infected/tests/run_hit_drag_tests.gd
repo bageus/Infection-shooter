@@ -2,6 +2,7 @@ extends SceneTree
 const PACE := preload("res://game/features/infected/chase_pace.gd")
 const HUNGER := preload("res://game/features/infected/public/infected_hunger.tscn")
 const TITAN := preload("res://game/features/infected/public/infected_titan.tscn")
+const FULL_RATE := preload("res://game/features/infected/full_rate_budget.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -29,11 +30,12 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 func _enemy(scene: PackedScene) -> void:
+	FULL_RATE.reset() # the ranking is cached for a few frames; a fresh enemy must be ranked
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var target := Node3D.new()
 	stage.add_child(target)
-	target.position = Vector3(0, 0, -20)
+	target.position = Vector3(0, 0, -10) # inside the full-rate zone, so every call steps
 	var enemy = scene.instantiate()
 	stage.add_child(enemy)
 	enemy.set_target(target)
