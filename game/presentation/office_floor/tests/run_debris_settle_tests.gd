@@ -1,7 +1,7 @@
 extends SceneTree
-## Thrown debris-sized boxes must be asleep quickly (project sleep thresholds: 0.12 m/s, 0.25 s).
+## Thrown debris-sized boxes must be asleep quickly (project sleep velocity threshold: 0.12 m/s).
 
-const LIMIT := 1.65 # with Jolt's defaults (0.03 m/s, 0.5 s) the same throw needs ~1.8 s
+const LIMIT := 1.65 # with Jolt's default 0.03 m/s the same throw needs ~1.8 s
 
 var _boxes: Array[RigidBody3D] = []
 var _time := 0.0
