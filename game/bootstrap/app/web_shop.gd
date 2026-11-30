@@ -7,6 +7,9 @@ extends RefCounted
 
 const SUPPLY_CAP := 5
 const ARMOR_PLATE := 50.0
+## Daily bonus: one free claim per day, then up to DAILY_ADS rewarded ads per day, each paying DAILY_COINS.
+const DAILY_COINS := 50
+const DAILY_ADS := 3
 ## Weapon ids in the order of the player's weapon array.
 const WEAPON_INDEX := {"pistol": 0, "uzi": 1, "shotgun": 2, "launcher": 3, "ak": 4, "m16": 5, "sniper": 6, "minigun": 7}
 ## Ammo pack per weapon: amount, coin price (0 = only for an ad), ad = also free for an ad. The AK and M16 share a pack.
@@ -18,7 +21,7 @@ const AMMO := {
 }
 const SUPPLIES := {
 	"health": {"price": 250, "ad": true}, "antidote": {"price": 300, "ad": false},
-	"armor": {"price": 350, "ad": false}, "dna": {"price": 400, "ad": false},
+	"armor": {"price": 350, "ad": true}, "dna": {"price": 400, "ad": false},
 }
 ## Weapon: coin price, rent price (0 = not for coins), rent_ad = rent for an ad.
 const WEAPONS := {
@@ -30,7 +33,7 @@ const WEAPONS := {
 
 
 static func new_profile() -> Dictionary:
-	return {"coins": 0, "ammo": {}, "supplies": {}, "owned": [], "rented": [], "slots": default_slots()}
+	return {"coins": 0, "ammo": {}, "supplies": {}, "owned": [], "rented": [], "slots": default_slots(), "daily": {"day": "", "ads": 0}}
 
 
 ## A profile read from a save file: unknown keys dropped, counts clamped, only known weapons.
@@ -51,6 +54,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 				if str(id) in WEAPONS and str(id) not in profile[key]:
 					profile[key].append(str(id))
 	profile["slots"] = _clean_slots(raw.get("slots"), profile)
+	var daily: Dictionary = raw.get("daily") if raw.get("daily") is Dictionary else {}
+	profile["daily"] = {"day": str(daily.get("day", "")), "ads": clampi(int(daily.get("ads", 0)), 0, DAILY_ADS)}
 	return profile
 
 
@@ -125,6 +130,26 @@ static func _supply(profile: Dictionary, id: String, by_ad: bool) -> String:
 	if problem.is_empty():
 		profile["supplies"][id] = int(profile["supplies"].get(id, 0)) + 1
 	return problem
+
+
+## Free daily claim for the given day key (e.g. "2026-11-30"); "claimed" when today's is already taken.
+static func claim_daily(profile: Dictionary, day: String) -> String:
+	if profile["daily"]["day"] == day:
+		return "claimed"
+	profile["daily"] = {"day": day, "ads": 0}
+	profile["coins"] += DAILY_COINS
+	return ""
+
+
+## Rewarded ad for the daily bonus: needs today's free claim first, at most DAILY_ADS a day.
+static func claim_daily_ad(profile: Dictionary, day: String) -> String:
+	if profile["daily"]["day"] != day:
+		return "claim_first"
+	if int(profile["daily"]["ads"]) >= DAILY_ADS:
+		return "cap"
+	profile["daily"]["ads"] = int(profile["daily"]["ads"]) + 1
+	profile["coins"] += DAILY_COINS
+	return ""
 
 
 static func buy_weapon(profile: Dictionary, id: String) -> String:
