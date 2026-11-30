@@ -464,7 +464,7 @@ func _turn_toward_face_direction(delta: float) -> void:
 
 
 # Sliding zeroes the velocity into an item, so pushes use the intended motion.
-func _push_chair_contacts() -> void: BODY.push_contacts(self, _intended_motion, push_strength)
+func _push_chair_contacts(strength_scale: float = 1.0) -> void: BODY.push_contacts(self, _intended_motion, push_strength * strength_scale)
 
 
 # Smashes the prop in the way when this class is strong enough for it.

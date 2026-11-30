@@ -101,7 +101,7 @@ static func run(e, delta: float) -> void:
 	var t_mark: int = Time.get_ticks_usec()
 	e.move_and_slide()
 	PhysicsCost.add(&"capsule_slide", Time.get_ticks_usec() - t_mark)
-	e._push_chair_contacts()
+	if physics_frame % 2 == e._ai_tick_offset % 2: e._push_chair_contacts(2.0) # every 2nd tick at double strength: the same push for half the contact queries
 	t = PhysicsCost.lap(&"capsule_push_chair", t)
 	e._breaker.track_progress(e, delta, not e._route.direct_clear())
 	t = PhysicsCost.lap(&"capsule_track", t)
