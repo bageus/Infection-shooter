@@ -4,7 +4,13 @@ extends PanelContainer
 
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
 const KINDS: Array[String] = ["hunger", "revenant", "brute", "titan", "colossus", "horde"]
+const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
 const GOLD := Color("dcae4a")
+## Kinds killed are written under the total, indented like a paragraph.
+const KIND_INDENT := 24
+## The earned coins are drawn 30% bigger than the 20 px rows (icon 24 px, number 20 px before).
+const COINS_FONT := 26
+const COINS_ICON := 31.0
 
 
 ## `summary`: {"waves": int, "kills": int, "earned": int, "by_kind": {kind: count}, "melee": int, "skill": int}.
@@ -31,17 +37,36 @@ func setup(menu: Control, summary: Dictionary) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(title)
 	body.add_child(HSeparator.new())
+	body.add_child(_coins(int(summary["earned"])))
 	body.add_child(_row(menu.text("summaryKills"), summary["kills"], 20))
-	body.add_child(_row(menu.text("summaryCoins"), summary["earned"], 20, GOLD))
-	body.add_child(HSeparator.new())
-	body.add_child(STYLE.label(menu.text("summaryByKind"), 16, true))
 	for kind in KINDS:
 		var count := int(summary["by_kind"].get(kind, 0))
 		if count > 0:
-			body.add_child(_row(menu.text("tutEnemy%sTitle" % kind.capitalize()), count, 16))
+			var indented := MarginContainer.new()
+			indented.add_theme_constant_override("margin_left", KIND_INDENT)
+			indented.add_child(_row(menu.text("tutEnemy%sTitle" % kind.capitalize()), count, 16))
+			body.add_child(indented)
 	body.add_child(HSeparator.new())
 	body.add_child(_row(menu.text("summaryMelee"), summary["melee"], 16))
 	body.add_child(_row(menu.text("summarySkill"), summary["skill"], 16))
+
+
+## Puts the panel in the middle of `area` (the right part of the screen), once it has its final size.
+func center_in(area: Rect2) -> void:
+	position = area.position + (area.size - size) / 2.0
+
+
+## The coin icon and the number, centred, with no caption.
+func _coins(value: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Coins"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(ICONS.icon("coin", Vector2(COINS_ICON, COINS_ICON)))
+	var number := STYLE.label(str(value), COINS_FONT, true)
+	number.add_theme_color_override("font_color", GOLD)
+	row.add_child(number)
+	return row
 
 
 func _row(caption: String, value: int, font_size: int, color: Color = STYLE.INK) -> HBoxContainer:
