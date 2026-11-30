@@ -187,7 +187,7 @@ func _bake_floor(record: Dictionary) -> bool:
 	if _floor_bake == null or mark == null or not mark.is_inside_tree() or mark.global_basis.y.dot(Vector3.UP) <= 0.9:
 		return false
 	var definition: Dictionary = record["definition"]
-	return _floor_bake.call("stamp", definition["texture"], definition["tint"], definition["footprint"], record["position"], mark.global_basis)
+	return _floor_bake.call("stamp", definition["texture"], definition["tint"], definition["footprint"], record["position"], mark.global_basis, definition.get("normal"))
 
 
 func _reload_near_dormant() -> void:

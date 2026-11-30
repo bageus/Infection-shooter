@@ -32,12 +32,12 @@ func _ready() -> void:
 
 
 ## Queues a stain; the pixels are written on a later tick.
-func stamp(texture: Texture2D, tint: Color, footprint: Vector2, at: Vector3, mark_basis: Basis) -> bool:
+func stamp(texture: Texture2D, tint: Color, footprint: Vector2, at: Vector3, mark_basis: Basis, normal: Texture2D = null) -> bool:
 	if texture == null or footprint.x <= 0.0 or footprint.y <= 0.0:
 		return false
 	if _queue.size() >= MAX_QUEUE:
 		_queue.pop_front()
-	_queue.append({"texture": texture, "tint": tint, "footprint": footprint, "position": at, "basis": mark_basis.orthonormalized()})
+	_queue.append({"texture": texture, "normal": normal, "tint": tint, "footprint": footprint, "position": at, "basis": mark_basis.orthonormalized()})
 	# A stain can arrive after this node left the tree; the next stamp starts the timer again.
 	if _timer != null and _timer.is_stopped() and _timer.is_inside_tree():
 		_timer.start()
@@ -60,12 +60,13 @@ func _apply(request: Dictionary) -> void:
 	var source := _stamp.source_image(request["texture"])
 	if source == null:
 		return
+	var normal_source := _stamp.source_image(request["normal"])
 	var at: Vector3 = request["position"]
 	for cell in STAMP.cells_touched(at, request["basis"], request["footprint"]):
 		var tile := _tile_for(cell, at.y)
 		if tile.is_empty():
 			continue
-		STAMP.blit(tile["image"], cell, source, at, request["basis"], request["footprint"], request["tint"])
+		STAMP.blit(tile["image"], cell, source, at, request["basis"], request["footprint"], request["tint"], normal_source, tile["normal_image"])
 		tile["dirty"] = true
 
 
@@ -78,7 +79,10 @@ func _tile_for(cell: Vector2i, height: float) -> Dictionary:
 			return {}
 		_drop(farthest)
 	var image := Image.create(STAMP.TILE_PIXELS, STAMP.TILE_PIXELS, false, Image.FORMAT_RGBA8)
-	_tiles[cell] = {"image": image, "height": height, "dirty": false, "visual": null, "texture": null}
+	# Flat normal (0.5, 0.5, 1) with no coverage, so the floor reads unchanged outside the blood.
+	var normal_image := Image.create(STAMP.TILE_PIXELS, STAMP.TILE_PIXELS, false, Image.FORMAT_RGBA8)
+	normal_image.fill(Color(0.5, 0.5, 1.0, 0.0))
+	_tiles[cell] = {"image": image, "normal_image": normal_image, "height": height, "dirty": false, "visual": null, "texture": null, "normal_texture": null}
 	return _tiles[cell]
 
 
@@ -106,6 +110,7 @@ func _gpu_step() -> void:
 		_show(cell, tile)
 	else:
 		(tile["texture"] as ImageTexture).update(tile["image"])
+		(tile["normal_texture"] as ImageTexture).update(tile["normal_image"])
 	tile["dirty"] = false
 
 
@@ -129,11 +134,14 @@ func _has_pixels(tile: Dictionary) -> bool:
 func _show(cell: Vector2i, tile: Dictionary) -> void:
 	var texture := ImageTexture.create_from_image(tile["image"])
 	tile["texture"] = texture
+	var normal_texture := ImageTexture.create_from_image(tile["normal_image"])
+	tile["normal_texture"] = normal_texture
 	var center := Vector3((cell.x + 0.5) * STAMP.TILE_METERS, tile["height"], (cell.y + 0.5) * STAMP.TILE_METERS)
 	if settings.get("decal", true):
 		var decal := Decal.new()
 		decal.size = Vector3(STAMP.TILE_METERS, 0.5, STAMP.TILE_METERS)
 		decal.texture_albedo = texture
+		decal.texture_normal = normal_texture
 		decal.upper_fade = 0.0
 		decal.lower_fade = 0.0
 		decal.normal_fade = 0.8
@@ -146,6 +154,8 @@ func _show(cell: Vector2i, tile: Dictionary) -> void:
 		quad.size = Vector2(STAMP.TILE_METERS, STAMP.TILE_METERS)
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = texture
+		material.normal_enabled = true
+		material.normal_texture = normal_texture
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.roughness = 0.95 # lit like the other blood marks, so it darkens with the room
 		material.metallic_specular = 0.0
@@ -167,6 +177,7 @@ func _hide(cell: Vector2i) -> void:
 		(tile["visual"] as Node).queue_free()
 	tile["visual"] = null
 	tile["texture"] = null
+	tile["normal_texture"] = null
 	tile["dirty"] = false
 
 

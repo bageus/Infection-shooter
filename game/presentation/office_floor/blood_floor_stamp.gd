@@ -59,7 +59,9 @@ static func _cell_index(world_coordinate: float) -> int:
 
 ## Blends the stain into the tile at `cell`. u runs along world +x and v along +z,
 ## the same mapping a downward Decal uses for its albedo texture.
-static func blit(tile: Image, cell: Vector2i, source: Image, position: Vector3, mark_basis: Basis, footprint: Vector2, tint: Color) -> void:
+## With a normal source, the mark's tangent normals are turned onto the floor and blended into normal_tile,
+## so the decal shows the blood's relief instead of a flat stain.
+static func blit(tile: Image, cell: Vector2i, source: Image, position: Vector3, mark_basis: Basis, footprint: Vector2, tint: Color, normal_source: Image = null, normal_tile: Image = null) -> void:
 	var origin_x := cell.x * TILE_METERS
 	var origin_z := cell.y * TILE_METERS
 	var half_x := (absf(mark_basis.x.x) * footprint.x + absf(mark_basis.z.x) * footprint.y) * 0.5
@@ -82,7 +84,20 @@ static func blit(tile: Image, cell: Vector2i, source: Image, position: Vector3, 
 			var alpha := texel.a * tint.a
 			if alpha < 0.01:
 				continue
-			var below := tile.get_pixel(px, py)
-			var out_alpha := alpha + below.a * (1.0 - alpha)
-			var rgb := (Vector3(texel.r * tint.r, texel.g * tint.g, texel.b * tint.b) * alpha + Vector3(below.r, below.g, below.b) * below.a * (1.0 - alpha)) / out_alpha
-			tile.set_pixel(px, py, Color(rgb.x, rgb.y, rgb.z, out_alpha))
+			tile.set_pixel(px, py, _mix(tile.get_pixel(px, py), Color(texel.r * tint.r, texel.g * tint.g, texel.b * tint.b), alpha))
+			if normal_source != null and normal_tile != null:
+				var normal := normal_source.get_pixel(int(u * normal_source.get_width()), int(v * normal_source.get_height()))
+				# Tangent normal (+Y is the image's up, toward -v) turned onto the floor's x and z axes.
+				var nx := normal.r * 2.0 - 1.0
+				var ny := normal.g * 2.0 - 1.0
+				var floor_normal := Vector3(nx * mark_basis.x.x - ny * mark_basis.z.x, nx * mark_basis.x.z - ny * mark_basis.z.z, normal.b * 2.0 - 1.0)
+				# Decal tangent space: red is world x, green is world z, blue is up (flat floor = 0.5, 0.5, 1).
+				var encoded := Color(floor_normal.x * 0.5 + 0.5, floor_normal.y * 0.5 + 0.5, floor_normal.z * 0.5 + 0.5)
+				normal_tile.set_pixel(px, py, _mix(normal_tile.get_pixel(px, py), encoded, alpha))
+
+
+## Source-over blend of `top` (weight `alpha`) onto `below`; the colour is averaged by coverage.
+static func _mix(below: Color, top: Color, alpha: float) -> Color:
+	var out_alpha := alpha + below.a * (1.0 - alpha)
+	var rgb := (Vector3(top.r, top.g, top.b) * alpha + Vector3(below.r, below.g, below.b) * below.a * (1.0 - alpha)) / out_alpha
+	return Color(rgb.x, rgb.y, rgb.z, out_alpha)
