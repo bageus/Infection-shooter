@@ -51,6 +51,7 @@ var _hide_timer := 0.0
 var _culled: Array[Node3D] = []
 var _culled_on := false
 const ENEMY_HIDE_INTERVAL := 0.2
+const HERO_REVEAL_RANGE := 3.0 # an enemy this close to the hero is never hidden: it can already hit them
 const REFRESH_MSEC := 80
 
 func _ready() -> void:
@@ -120,18 +121,24 @@ func _update_hidden_enemies(covered: bool) -> void:
 	if covered:
 		for enemy: Node in get_tree().get_nodes_in_group("infected_alive"):
 			var body := enemy as Node3D
-			if body != null and body.visible and _may_contain(body.global_position) and _edge_distance(body.global_position) <= 0.0:
+			if body != null and body.visible and _may_contain(body.global_position) and _edge_distance(body.global_position) <= 0.0 and not _near_hero(body):
 				body.visible = false
 				body.set_meta(&"zone_hidden", true)
 				keep.append(body)
 		for body in _hidden_enemies:
-			if is_instance_valid(body) and not body.visible and _edge_distance(body.global_position) <= 0.0:
+			if is_instance_valid(body) and not body.visible and _edge_distance(body.global_position) <= 0.0 and not _near_hero(body):
 				keep.append(body)
 	for body in _hidden_enemies:
 		if is_instance_valid(body) and not keep.has(body):
 			body.visible = true
 			body.remove_meta(&"zone_hidden")
 	_hidden_enemies = keep
+
+
+func _near_hero(body: Node3D) -> bool:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+	return _player != null and Vector2(body.global_position.x - _player.global_position.x, body.global_position.z - _player.global_position.z).length() <= HERO_REVEAL_RANGE
 
 
 ## Hides the furniture of a room that is fully fogged, shows it again as soon as the fog lifts.
