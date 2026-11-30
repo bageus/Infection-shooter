@@ -57,7 +57,6 @@ const CONTROL_LOSS_HINTS := 3
 @onready var key_icon: TextureRect = $KeyPanel/KeyIcon
 @onready var health_caption: Label = $HealthPanel/HealthCaption
 @onready var mutation_caption: Label = $HealthPanel/MutationCaption
-@onready var key_caption: Label = $KeyPanel/KeyCaption
 @onready var slot_frames: Array[Panel] = [$WeaponPanel/Slot1, $WeaponPanel/Slot2, $WeaponPanel/Slot3]
 
 var player: Node
@@ -117,8 +116,8 @@ func _ready() -> void:
 	_configure_key_buttons()
 	_gas_mask_icon = GAS_MASK_ICON.new()
 	_gas_mask_icon.name = "Icon"
-	_gas_mask_icon.position = Vector2(26, 14)
-	_gas_mask_icon.size = Vector2(42, 38)
+	_gas_mask_icon.position = Vector2(28, 20) # the same box as the other cell icons
+	_gas_mask_icon.size = Vector2(40, 38)
 	var gas_tint := ShaderMaterial.new() # greyed like the other HUD icons
 	gas_tint.shader = ICON_TINT
 	gas_tint.set_shader_parameter("tint", PALETTE.INK)
@@ -157,7 +156,6 @@ func _apply_texts() -> void:
 	_fit_banners()
 	health_caption.text = tr("hudHealth")
 	mutation_caption.text = tr("hudMutation")
-	key_caption.text = tr("hudKey")
 	key_panel.tooltip_text = tr("hudEmergencyKeyTip")
 	gas_mask_panel.tooltip_text = tr("hudGasMaskTip")
 	_key_signature = ""
