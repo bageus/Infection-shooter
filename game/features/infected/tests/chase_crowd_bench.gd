@@ -23,6 +23,7 @@ var budget: Node
 var actors: Array[CharacterBody3D] = []
 var routes: Array[MeasuredRoute] = []
 var times: Array[int] = []
+var work_usec := 0 # time inside the enemy loop only: the wall time is pinned to the 60 Hz tick
 var tick := 0
 var ticks := 239
 var previous := 0
@@ -103,6 +104,7 @@ func _step() -> void:
 		_report()
 		return
 	target.position.z = 2.0 * sin(float(tick) / 60.0 * 1.2)
+	var work_started := Time.get_ticks_usec()
 	for index in actors.size():
 		if full_enemies:
 			actors[index].call("_physics_process", 1.0 / 60.0)
@@ -113,6 +115,7 @@ func _step() -> void:
 			exited[index] = tick
 			if first_exit < 0:
 				first_exit = tick
+	work_usec += Time.get_ticks_usec() - work_started
 	budget.call("_physics_process", 1.0 / 60.0)
 	tick += 1
 
@@ -135,7 +138,7 @@ func _report() -> void:
 	print(JSON.stringify({"ticks": tick, "full_enemies": full_enemies, "starts": starts, "restarts": restarts,
 		"total_searches": budget.total_searches, "finished_fraction": float(finishes) / maxi(1, starts),
 		"with_path": with_path, "exited": exited.size(), "first_exit_tick": first_exit,
-		"wall_mean_ms": float(sum_usec) / times.size() / 1000.0,
+		"work_mean_ms": float(work_usec) / maxi(1, tick) / 1000.0, "wall_mean_ms": float(sum_usec) / times.size() / 1000.0,
 		"wall_p95_ms": times[int(times.size() * .95)] / 1000.0}))
 	for route in routes:
 		route.release()
