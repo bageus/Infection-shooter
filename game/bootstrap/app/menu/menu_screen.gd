@@ -8,6 +8,8 @@ const PREFERENCES := preload("res://game/bootstrap/app/menu/menu_preferences.gd"
 const CAMPAIGN := preload("res://game/bootstrap/app/campaign_config.gd")
 const PLATFORM := preload("res://game/infrastructure/platform/public/platform.gd")
 const CHECKPOINT := preload("res://game/bootstrap/app/checkpoint_progress.gd")
+const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
+const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
 const WEB_SHOP := preload("res://game/bootstrap/app/menu/web_shop_panel.gd")
 const WEB_SUMMARY := preload("res://game/bootstrap/app/menu/web_run_summary.gd")
 const WEB_PRIZE := preload("res://game/bootstrap/app/menu/web_tutorial_prize_panel.gd")
@@ -35,6 +37,8 @@ var checkpoint_mission := false
 var steam_url := ""
 ## Web arena shop beside the main menu buttons; only on a platform with the endless mode.
 const TUTORIAL_MAP := "tutorial_lvl"
+## Coins given when a failed web run is started again.
+const RESTART_BONUS := 100
 var shop_enabled := false
 var shop: Control
 ## Arena run numbers shown beside the victory and defeat buttons (web_arena.summary); empty hides the panel.
@@ -185,7 +189,10 @@ func _build_content() -> void:
 			_add_button("settings", "settings")
 			_add_button("toMain", "main")
 		"failed":
-			_emphasize(_add_button(_restart_key(), "restart"))
+			var again := _add_button(_restart_key(), "restart")
+			_emphasize(again)
+			if shop_enabled:
+				_add_restart_bonus(again)
 			_add_button("toMain", "main")
 			_add_steam_button()
 		"complete":
@@ -236,6 +243,24 @@ func _restart_key() -> String:
 	return "restartCheckpoint" if checkpoint_mission else "restart"
 
 
+## Web restart bonus shown on the right of the button: "+ coin 100".
+func _add_restart_bonus(button: Button) -> void:
+	var bonus := HBoxContainer.new()
+	bonus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bonus.add_theme_constant_override("separation", 6)
+	bonus.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bonus.alignment = BoxContainer.ALIGNMENT_END
+	bonus.offset_right = -16
+	var plus := STYLE.label("+", 20, true)
+	var amount := STYLE.label(str(RESTART_BONUS), 20, true)
+	for label: Label in [plus, amount]:
+		label.add_theme_color_override("font_color", Color("dcae4a"))
+	bonus.add_child(plus)
+	bonus.add_child(ICONS.icon("coin", Vector2(24, 24)))
+	bonus.add_child(amount)
+	button.add_child(bonus)
+
+
 func _note_key() -> String:
 	if not reason_key.is_empty():
 		return reason_key
@@ -257,6 +282,9 @@ func activate(action: String) -> void:
 	play_click()
 	# A failed mission has no alternative to restarting, so that restart needs no confirmation.
 	var direct := screen_kind == "failed" and action == "restart"
+	if direct and shop_enabled:
+		WALLET.add_coins(RESTART_BONUS) # shown on the button; saved with the next purchase or run
+		WALLET.flush()
 	if action in ["settings", "about", "about_us", "briefing", "quit", "restart", "main", "load_map"] and not direct:
 		_open_dialog(action)
 	else:
@@ -334,9 +362,9 @@ func _layout() -> void:
 		shop.size = Vector2(maxf(size.x - left - size.x * 0.02, 320.0), h * 0.90)
 	if is_instance_valid(summary_panel):
 		var left := content_scroll.position.x + content_scroll.size.x + 10.0
-		summary_panel.position = Vector2(left, size.y * 0.10)
 		summary_panel.custom_minimum_size.x = clampf(size.x - left - size.x * 0.06, 300.0, 460.0)
 		summary_panel.call_deferred("reset_size") # after the wrapped title has its final height
+		summary_panel.call_deferred("center_in", Rect2(left, 0.0, size.x - left, h))
 	keyboard.position = Vector2(size.x - keyboard.get_minimum_size().x - size.x * 0.04, h * 0.94)
 	keyboard.visible = size.x >= 1000
 
