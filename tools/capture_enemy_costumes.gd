@@ -7,7 +7,7 @@ const SCENES := {
 	"revenant": preload("res://game/features/infected/public/infected_revenant.tscn"),
 }
 const SKINS := ["normal", "no_tie", "janitor", "guard", "scientist", "hazmat"]
-const CELL := Vector2i(300, 520)
+const CELL := Vector2i(450, 780)
 var output := "user://costume_review"
 
 
@@ -57,7 +57,7 @@ func _shot(scene: PackedScene, skin: String, back: bool) -> Image:
 	stage.add_child(camera)
 	camera.make_current()
 	var side := 1.0 if back else -1.0
-	camera.look_at_from_position(Vector3(0.0, 1.0, side * 3.0), Vector3(0, 0.85, 0))
+	camera.look_at_from_position(Vector3(0.0, 0.9, side * 3.4), Vector3(0, 0.8, 0))
 	camera.fov = 38
 	for frame in 4:
 		await process_frame

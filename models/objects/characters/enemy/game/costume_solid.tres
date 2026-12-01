@@ -1,5 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://models/objects/characters/enemy/game/costume_cloth.gdshader" id="1_cloth"]
 
 [resource]
-vertex_color_use_as_albedo = true
-roughness = 0.82
+shader = ExtResource("1_cloth")
+shader_parameter/wrinkle_scale = 7.0
+shader_parameter/wrinkle_strength = 0.35
+shader_parameter/tone_variation = 0.2
+shader_parameter/roughness_value = 0.86
