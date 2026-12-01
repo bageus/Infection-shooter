@@ -9,7 +9,7 @@ extends SceneTree
 
 const DIR := "res://models/objects/characters/enemy/game/"
 const HOME_SCALE := 64.0
-const NAMES := ["Hunger", "Revenant", "Brute", "Titan", "Colossus"]
+const NAMES := ["Hunger", "Revenant", "Brute", "Titan", "Colossus", "Horde"]
 
 
 func _init() -> void:
@@ -83,7 +83,8 @@ func _arrays(part: Dictionary, skeleton: Skeleton3D, homes: Array, is_cap: bool)
 		vertices.append(Vector3(p[0], p[1], p[2]))
 		normals.append(Vector3(n[0], n[1], n[2]).normalized())
 		uvs.append(Vector2(uv[0], uv[1]))
-		colors.append(Color(0.0, float(homes[int(part.homes[v])]) / HOME_SCALE, 0.0, 1.0))
+		# Horde has no home bones: dismemberment cuts it by bone weights
+		colors.append(Color(0.0, float(homes[int(part.homes[v])]) / HOME_SCALE if not homes.is_empty() else 0.0, 0.0, 1.0))
 		var row: Array = part.weights[v]
 		for k in 4:
 			var bone := 1
