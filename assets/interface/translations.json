@@ -499,7 +499,11 @@
     "tutPrizeOnce": "Призы выдаются по одному: нажмите «Получить», чтобы забрать каждый.",
     "tutPrizeAmmo": "Патроны: %s",
     "tutPrizeClaim": "Получить",
-    "tutStatsTitle": "Статистика обучения"
+    "tutStatsTitle": "Статистика обучения",
+    "topupTitle": "Недостаточно средств",
+    "topupText": "Для этой покупки не хватает монет. Пополните баланс.",
+    "topupBuy": "Купить",
+    "topupClose": "Закрыть"
   },
   "en": {
     "creditsAudio": "Sounds (attribution required):",
@@ -1001,6 +1005,10 @@
     "tutPrizeOnce": "Prizes come one at a time: press Claim to take each one.",
     "tutPrizeAmmo": "Ammo: %s",
     "tutPrizeClaim": "Claim",
-    "tutStatsTitle": "Training stats"
+    "tutStatsTitle": "Training stats",
+    "topupTitle": "Not enough coins",
+    "topupText": "You do not have enough coins for this purchase. Top up your balance.",
+    "topupBuy": "Buy",
+    "topupClose": "Close"
   }
 }

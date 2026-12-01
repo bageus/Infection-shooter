@@ -335,3 +335,4 @@ game/bootstrap/app/tests/run_web_rewards_tests.gd
 game/bootstrap/app/tests/run_web_tutorial_prize_tests.gd
 game/presentation/office_floor/tests/run_debris_settle_tests.gd
 game/presentation/office_floor/tests/run_detached_world_debris_tests.gd
+game/bootstrap/app/tests/run_playgama_store_tests.gd

@@ -31,7 +31,7 @@ jobs:
       - name: Export packs and boot the packed game
         run: |
           set -o pipefail
-          for preset in "Web itch" "Web Yandex"; do
+          for preset in "Web itch" "Web Yandex" "Web Playgama"; do
             key=$(echo "$preset" | tr ' ' '_')
             timeout 300 godot --headless --path . --export-pack "$preset" "/tmp/$key.pck" > "/tmp/export_$key.log" 2>&1
             if grep -E 'SCRIPT ERROR|^ERROR:' "/tmp/export_$key.log"; then exit 1; fi
