@@ -130,9 +130,9 @@ func reset() -> void:
 	bindings.reset()
 
 
-## Yandex and itch are one store profile: the same settings rows and the same forced options.
+## Yandex, itch and Playgama are one store profile: the same settings rows and the same forced options.
 static func store_web() -> bool:
-	return PLATFORM.detect_id() in ["yandex", "itch"]
+	return PLATFORM.detect_id() in ["yandex", "itch", "playgama"]
 
 
 ## Store builds have no row for these: they are always on, whatever a saved file says.

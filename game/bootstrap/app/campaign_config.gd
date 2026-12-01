@@ -25,7 +25,7 @@ func load_file(path: String = PATH) -> bool:
 		var names: Array[String] = []
 		for item in raw.levels:
 			names.append(str(item))
-		platforms[str(key)] = {"mode": str(raw.mode), "levels": names, "steam_promo": bool(raw.get("steam_promo", false)), "ads": bool(raw.get("ads", false))}
+		platforms[str(key)] = {"mode": str(raw.mode), "levels": names, "steam_promo": bool(raw.get("steam_promo", false)), "ads": bool(raw.get("ads", false)), "rewarded": bool(raw.get("rewarded", false)), "payments": bool(raw.get("payments", false))}
 	return platforms.has(FALLBACK)
 
 
@@ -71,3 +71,13 @@ func steam_promo_url(platform_id: String) -> String:
 ## True when the platform shows a fullscreen advertisement before a restart.
 func shows_ads(platform_id: String) -> bool:
 	return bool(_entry(platform_id).get("ads", false))
+
+
+## True when the platform allows rewarded video for shop offers (itch forbids it, so its shop has no ad buttons).
+func shows_rewarded_ads(platform_id: String) -> bool:
+	return bool(_entry(platform_id).get("rewarded", false))
+
+
+## True when the platform sells coins for real money through its own payment terminal.
+func has_payments(platform_id: String) -> bool:
+	return bool(_entry(platform_id).get("payments", false))

@@ -7,6 +7,9 @@ const WALLET := preload("res://game/bootstrap/app/web_wallet.gd")
 const ARENA := preload("res://game/bootstrap/app/web_arena.gd")
 const STYLE := preload("res://game/bootstrap/app/menu/menu_style.gd")
 const ICONS := preload("res://game/bootstrap/app/menu/web_shop_icons.gd")
+const CAMPAIGN := preload("res://game/bootstrap/app/campaign_config.gd")
+const PLATFORM := preload("res://game/infrastructure/platform/public/platform.gd")
+const WEB_TOPUP := preload("res://game/bootstrap/app/menu/web_topup_panel.gd")
 const LOADOUT_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "m16", "ak", "sniper", "minigun", "launcher"]
 const AMMO_ORDER: Array[String] = ["pistol", "uzi", "shotgun", "rifle", "sniper", "minigun", "grenade"]
 const SUPPLY_ORDER: Array[String] = ["health", "antidote", "armor", "dna"]
@@ -40,6 +43,9 @@ var _picked := "" ## weapon whose slot buttons are showing
 var _slot_row: Control ## the 1-3 strip; hidden unless a weapon is picked
 var _rent_phase := false ## true while rentable weapons show rent instead of buy
 var _swap_buttons: Array[Array] = [] ## [buy button, rent button] of each rentable weapon card
+var _rewarded := false ## the platform allows rewarded video; itch forbids it, so its shop has no ad buttons
+var _payments := false ## the platform sells coins; a coin shortage then opens the top-up HUD
+var _topup: Control
 
 
 func setup(owner_menu: Control) -> void:
@@ -81,6 +87,14 @@ func setup(owner_menu: Control) -> void:
 	add_child(rent_timer)
 	rent_timer.start()
 	WALLET.grant_debug_coins()
+	var campaign := CAMPAIGN.new()
+	campaign.load_file()
+	_rewarded = campaign.shows_rewarded_ads(PLATFORM.detect_id())
+	_payments = campaign.has_payments(PLATFORM.detect_id())
+	_topup = WEB_TOPUP.new()
+	add_child(_topup)
+	_topup.setup(owner_menu)
+	_topup.changed.connect(rebuild)
 	rebuild()
 
 
@@ -257,14 +271,14 @@ func _frame_style() -> StyleBoxFlat:
 func _ammo_card(grid: GridContainer, profile: Dictionary, pack: String) -> void:
 	var offer: Dictionary = SHOP.AMMO[pack]
 	var column := _card(grid, menu.text("shopItem_" + pack), "+%d" % offer["amount"], "ammo_" + pack, int(profile["ammo"].get(pack, 0)))
-	var ad: Control = _ad_button(SHOP.claim_ammo_ad.bind(profile, pack)) if bool(offer["ad"]) else null
+	var ad: Control = _ad_button(SHOP.claim_ammo_ad.bind(profile, pack)) if bool(offer["ad"]) and _rewarded else null
 	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_ammo.bind(profile, pack)), ad)
 
 
 func _supply_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	var offer: Dictionary = SHOP.SUPPLIES[id]
 	var column := _card(grid, menu.text("shopItem_" + id), menu.text("shopDesc_" + id), id, int(profile["supplies"].get(id, 0)))
-	var ad: Control = _ad_button(SHOP.claim_supply_ad.bind(profile, id)) if bool(offer["ad"]) else null
+	var ad: Control = _ad_button(SHOP.claim_supply_ad.bind(profile, id)) if bool(offer["ad"]) and _rewarded else null
 	_offer_buttons(column, _coin_button(int(offer["price"]), SHOP.buy_supply.bind(profile, id)), ad)
 
 
@@ -278,7 +292,7 @@ func _weapon_card(grid: GridContainer, profile: Dictionary, id: String) -> void:
 	var second: Control = null
 	if id in profile["rented"]:
 		second = STYLE.label(menu.text("shopRented"), 12)
-	elif bool(offer["rent_ad"]):
+	elif bool(offer["rent_ad"]) and _rewarded:
 		second = _ad_button(SHOP.rent_weapon.bind(profile, id, true))
 	if int(offer["rent"]) > 0 and id not in profile["rented"]:
 		# Rent takes the buy button's place now and then: both stacked in one place, one visible.
@@ -417,9 +431,12 @@ func _fit(button: Button) -> void:
 ## Runs a shop action; a refusal (too few coins, stock full) changes nothing and the panel just redraws.
 func _run(action: Callable) -> void:
 	menu.play_click()
-	if action.call().is_empty():
+	var problem: String = action.call()
+	if problem.is_empty():
 		WALLET.mark_dirty()
 		_sync_run()
+	elif problem == "coins" and _payments:
+		_topup.show()
 	rebuild()
 
 
@@ -439,7 +456,7 @@ func _watch_ad(grant: Callable) -> void:
 	_pending_ad = grant
 	if not platform.is_connected("ad_finished", _ad_done):
 		platform.connect("ad_finished", _ad_done, CONNECT_ONE_SHOT)
-	platform.call("show_ad")
+	platform.call("show_rewarded")
 
 
 func _ad_done(shown: bool) -> void:
