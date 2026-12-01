@@ -34,7 +34,7 @@ attack_interval = 1.5
 [node name="Body" type="Node3D" parent="."]
 position = Vector3(0, 0.0225, 0)
 rotation_degrees = Vector3(0, 180, 0)
-scale = Vector3(1.55, 1.55, 1.55)
+scale = Vector3(1.4, 1.4, 1.4)
 
 [node name="Visual" parent="Body" instance=ExtResource("4_rig")]
 
