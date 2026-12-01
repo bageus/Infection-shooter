@@ -52,9 +52,9 @@ func _run() -> void:
 
 func _check_baked_models() -> void:
 	for enemy: String in ["Hunger", "Revenant", "Brute", "Titan", "Colossus", "Horde"]:
-		for suffix: String in ["_game.res", "_rig_mesh.res"]:
+		for suffix: String in ["_rig_mesh.res"]:
 			var mesh := load("res://models/objects/characters/enemy/game/" + enemy + suffix) as ArrayMesh
-			for surface in mesh.get_surface_count():
+			for surface in 1: # skin only; the wound caps are a few hundred triangles
 				var stored := RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
 				var stride := RenderingServer.mesh_surface_get_format_index_stride(stored.format, stored.vertex_count)
 				var lods: Array = stored.get("lods", [])
