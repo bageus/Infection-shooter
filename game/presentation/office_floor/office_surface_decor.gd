@@ -197,9 +197,7 @@ static func material(kind: String) -> StandardMaterial3D:
 	match kind:
 		"wood", "graphite":
 			result.albedo_texture = TABLE_WOOD if kind == "wood" else TABLE_GRAPHITE
-			# Object-space triplanar keeps the grain on the table and on its fragments.
-			result.uv1_triplanar = true
-			result.uv1_scale = Vector3(0.6, 1.2, 1.2) if kind == "wood" else Vector3(1.5, 1.5, 1.5)
+			# Plain UV mapping: the triplanar variant failed to compile its fragment shader on Vulkan.
 			result.roughness = 0.5 if kind == "wood" else 0.42
 			result.metallic = 0.0 if kind == "wood" else 0.35
 		"document":

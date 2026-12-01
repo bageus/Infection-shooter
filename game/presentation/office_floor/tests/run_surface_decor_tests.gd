@@ -60,7 +60,7 @@ func _test_table() -> void:
 		for surface in intact_mesh.get_surface_override_material_count():
 			finishes[intact_mesh.get_surface_override_material(surface)] = true
 	_check(finishes.has(DECOR.material("wood")) and finishes.has(DECOR.material("graphite")), "Intact table carries both finishes")
-	_check(DECOR.material("wood").albedo_texture != null and DECOR.material("wood").uv1_triplanar, "Wood finish is a textured triplanar material")
+	_check(DECOR.material("wood").albedo_texture != null and not DECOR.material("wood").uv1_triplanar, "Wood finish is a textured UV-mapped material")
 	# Fragments copy per-surface overrides so broken pieces keep the finish.
 	var piece := DAMAGE.spawn_piece(table, top, null, 0, 0, Vector3.FORWARD, top.global_position)
 	if piece != null:
