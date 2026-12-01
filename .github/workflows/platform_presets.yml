@@ -23,6 +23,11 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot*
           sudo ln -s /tmp/godot/Godot* /usr/local/bin/godot
+      - name: Shrink web imports (same as Pages build)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg python3-pil
+          python3 tools/web_shrink_imports.py .
       - name: Import
         run: |
           set -o pipefail
