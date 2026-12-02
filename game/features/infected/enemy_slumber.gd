@@ -22,7 +22,7 @@ func may_sleep(e: CharacterBody3D, gap_sq: float) -> bool:
 
 
 func sleep(e: CharacterBody3D) -> void:
-	if asleep:
+	if asleep or not e.is_inside_tree(): # Timer.start() fails outside the tree; try again next physics step
 		return
 	asleep = true
 	_mode = e.process_mode
