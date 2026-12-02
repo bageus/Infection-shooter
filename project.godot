@@ -14,8 +14,8 @@ config/name="Infection Shooter"
 config/version="0.1.0.0"
 run/main_scene="res://game/bootstrap/app/menu/front_end.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/icons/game_icon_256.png"
 boot_splash/image="res://assets/Godot loading.png"
+config/icon="res://assets/icons/game_icon_256.png"
 
 [autoload]
 
@@ -161,9 +161,8 @@ skill_2={
 
 common/max_physics_steps_per_frame=3
 3d/physics_engine="Jolt Physics"
-jolt_physics_3d/limits/max_bodies=20480
 jolt_physics_3d/simulation/sleep_velocity_threshold=0.12
-jolt_physics_3d/simulation/sleep_time_threshold=0.5
+jolt_physics_3d/limits/max_bodies=20480
 
 [rendering]
 
