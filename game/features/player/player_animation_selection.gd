@@ -84,6 +84,14 @@ func _blend_diagonal(clip: StringName, weight: float) -> void:
 		feet.name = "RunFeet"
 		feet.set("player", driver.get("animation_player"))
 		(skeletons[0] as Node).add_child(feet)
+		var hands := preload("res://game/features/player/player_run_hands.gd").new() as SkeletonModifier3D
+		hands.name = "RunHands"
+		hands.set("player", driver.get("animation_player"))
+		(skeletons[0] as Node).add_child(hands)
+		var reload_hands := preload("res://game/features/player/player_reload_hands.gd").new() as SkeletonModifier3D
+		reload_hands.name = "ReloadHands"
+		reload_hands.set("player", driver.get("animation_player"))
+		(skeletons[0] as Node).add_child(reload_hands)
 	_diagonal.set("clip", clip)
 	_diagonal.set("weight", weight)
 
