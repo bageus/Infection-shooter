@@ -9,7 +9,7 @@ extends SceneTree
 
 const DIR := "res://models/objects/characters/enemy/game/"
 const HOME_SCALE := 64.0
-const NAMES := ["Hunger", "Revenant", "Brute", "Titan", "Colossus"]
+const NAMES := ["Hunger", "Revenant", "Brute", "Titan", "Colossus", "Horde"]
 
 
 func _init() -> void:
@@ -38,7 +38,7 @@ func _build(enemy: String, json_dir: String) -> bool:
 	if data.is_empty() or rig == null:
 		push_error("Missing data or rig for " + enemy)
 		return false
-	for texture in ["albedo", "normal"]:
+	for texture in (["albedo", "normal"] if FileAccess.file_exists("%s/%s_albedo.png" % [json_dir, enemy]) else []):
 		var image := Image.load_from_file("%s/%s_%s.png" % [json_dir, enemy, texture])
 		if image == null or image.save_jpg(DIR + "%s_%s.jpg" % [enemy, texture], 0.9) != OK:
 			push_error("Cannot store the %s texture of %s" % [texture, enemy])
@@ -56,7 +56,12 @@ func _build(enemy: String, json_dir: String) -> bool:
 			# keep surface 1 so the wound material slot exists even with nothing to cap
 			continue
 		var arrays := _arrays(part, skeleton, homes, key == "caps")
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods(arrays) if key == "skin" else {})
+		var lods := {}
+		if key == "skin":
+			lods = _own_lods(arrays, json_dir, enemy, skeleton, homes)
+			if lods.is_empty():
+				lods = _lods(arrays, [0.13, 0.2] if enemy == "Horde" else [0.012, 0.024])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 	mesh.resource_name = enemy + "_rig"
 	var path := DIR + enemy + "_rig_mesh.res"
 	var error := ResourceSaver.save(mesh, path)
@@ -83,7 +88,8 @@ func _arrays(part: Dictionary, skeleton: Skeleton3D, homes: Array, is_cap: bool)
 		vertices.append(Vector3(p[0], p[1], p[2]))
 		normals.append(Vector3(n[0], n[1], n[2]).normalized())
 		uvs.append(Vector2(uv[0], uv[1]))
-		colors.append(Color(0.0, float(homes[int(part.homes[v])]) / HOME_SCALE, 0.0, 1.0))
+		# Horde has no home bones: dismemberment cuts it by bone weights
+		colors.append(Color(0.0, float(homes[int(part.homes[v])]) / HOME_SCALE if not homes.is_empty() else 0.0, 0.0, 1.0))
 		var row: Array = part.weights[v]
 		for k in 4:
 			var bone := 1
@@ -118,17 +124,41 @@ func _arrays(part: Dictionary, skeleton: Skeleton3D, homes: Array, is_cap: bool)
 	return tool.commit_to_arrays()
 
 
-# Godot's own LOD generator (as the scene importer); keys are world-space errors, see build_enemy_game_models.gd.
-func _lods(arrays: Array) -> Dictionary:
-	var importer := ImporterMesh.new()
-	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	importer.generate_lods(25.0, 60.0, [])
+# Horde: Godot's generator cannot thin a mesh that was already decimated, so <Name>_lod1/2.json (coarser Blender
+# decimations with the same UV atlas and weights) are appended to the vertex arrays and referenced by LOD indices only.
+func _own_lods(arrays: Array, json_dir: String, enemy: String, skeleton: Skeleton3D, homes: Array) -> Dictionary:
 	var result := {}
-	var previous: int = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
-	for lod in mini(importer.get_surface_lod_count(0), 2):
-		var indices := importer.get_surface_lod_indices(0, lod)
-		if indices.size() >= previous:
+	for level in 2:
+		var path := "%s/%s_lod%d.json" % [json_dir, enemy, level + 1]
+		if not FileAccess.file_exists(path):
 			break
-		result[[0.012, 0.024][lod]] = indices
-		previous = indices.size()
+		var extra := _arrays((JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary).skin, skeleton, homes, false)
+		var offset: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+			arrays[slot] = arrays[slot] + extra[slot]
+		var indices := PackedInt32Array()
+		for index in extra[Mesh.ARRAY_INDEX] as PackedInt32Array:
+			indices.append(index + offset)
+		result[[0.13, 0.2][level]] = indices
 	return result
+
+
+# Godot's own LOD generator (as the scene importer); keys are world-space errors, see build_enemy_game_models.gd
+# (the Horde, a big dome, switches later than the humanoids). Normal-aware LODs stall on meshes with many hard
+# edges, so a second pass merges all normals.
+func _lods(arrays: Array, keys: Array) -> Dictionary:
+	for angles: Array in [[25.0, 60.0], [180.0, 180.0]]:
+		var importer := ImporterMesh.new()
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		importer.generate_lods(angles[0], angles[1], [])
+		var result := {}
+		var previous: int = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+		for lod in mini(importer.get_surface_lod_count(0), 2):
+			var indices := importer.get_surface_lod_indices(0, lod)
+			if indices.size() >= previous:
+				break
+			result[keys[lod]] = indices
+			previous = indices.size()
+		if not result.is_empty():
+			return result
+	return {}

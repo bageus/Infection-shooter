@@ -13,6 +13,9 @@ from mathutils.kdtree import KDTree
 
 name, low_glb, old_weights, out_dir = sys.argv[sys.argv.index('--') + 1:][:4]
 os.makedirs(out_dir, exist_ok=True)
+HORDE = name == 'Horde'
+# The Horde 15k model sits 0.29 m higher than the rig mesh (game space); lookups and output use this shift
+HORDE_SHIFT = (-0.0046, -0.2937, -0.0155)
 SMALL_ISLAND = 40  # faces; smaller same-home islands are merged into the neighbour they touch most
 
 W = json.load(open(old_weights))
@@ -29,6 +32,8 @@ me = body.data
 
 
 def home_of_bone(b):
+    if HORDE:
+        return b[:2] if b[0] == 'T' and b[1].isdigit() else 'Body'
     if b == 'Head':
         return 'Head'
     if b[:2] in ('L_', 'R_'):
@@ -40,12 +45,18 @@ def home_of_bone(b):
     return 'Chest'
 
 
-HOMES = ['Chest', 'Head'] + [s + c for s in ('L_', 'R_') for c in ('UpperArm', 'Forearm', 'Thigh', 'Shin')]
+HOMES = ['Body'] + ['T%d' % i for i in range(8)] if HORDE else ['Chest', 'Head'] + [s + c for s in ('L_', 'R_') for c in ('UpperArm', 'Forearm', 'Thigh', 'Shin')]
 rows = []  # per vertex: [(bone name, weight)]
 vhome = []
+look = Vector((HORDE_SHIFT[0], -HORDE_SHIFT[2], HORDE_SHIFT[1])) if HORDE else Vector()
 for v in me.vertices:
-    _, idx, _ = kd.find(v.co)
-    row = [(bones[BO[4 * idx + k]], WT[4 * idx + k]) for k in range(4) if WT[4 * idx + k] > 0]
+    acc = {}
+    for _, idx, dist in kd.find_n(v.co + look, 1 if not HORDE else 4):
+        # Horde: its overlapping leg and body shells make one neighbour unreliable, so blend four
+        for k in range(4):
+            if WT[4 * idx + k] > 0:
+                acc[bones[BO[4 * idx + k]]] = acc.get(bones[BO[4 * idx + k]], 0.0) + WT[4 * idx + k] / (dist + 0.01)
+    row = list(acc.items())
     if not row:
         row = [('Hips', 1.0)]
     rows.append(row)
@@ -56,6 +67,7 @@ for v in me.vertices:
 
 bm = bmesh.new()
 bm.from_mesh(me)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])  # the Horde glb has flipped faces; harmless on the closed human shells
 bm.normal_update()
 bm.faces.ensure_lookup_table()
 label = []
@@ -66,7 +78,7 @@ for f in bm.faces:
     label.append(max(count, key=count.get))
 
 # Titan/Colossus carry almost no Head weights: cut their head out by position above the neck joint
-if sum(1 for l in label if l == 'Head') < 300:
+if not HORDE and sum(1 for l in label if l == 'Head') < 300:
     import re
     text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'models', 'objects', 'characters', 'enemy', 'game', name + '_rig.tscn')).read()
     names, parents, local = {}, {}, {}
@@ -126,7 +138,7 @@ for f in bm.faces:
         if key not in vertex_key:
             vertex_key[key] = len(positions)
             c = loop.vert.co
-            positions.append([c.x, c.z, -c.y])
+            positions.append([c.x + (HORDE_SHIFT[0] if HORDE else 0), c.z + (HORDE_SHIFT[1] if HORDE else 0), -c.y + (HORDE_SHIFT[2] if HORDE else 0)])
             n = loop.vert.normal
             normals.append([n.x, n.z, -n.y])
             uvs.append([uv.x, 1.0 - uv.y])
@@ -187,7 +199,7 @@ for home, edges in rim.items():
                 merged[b_name] = merged.get(b_name, 0.0) + w / len(verts)
 
         def add(p, row, uvv):
-            cap_pos.append([p.x, p.z, -p.y])
+            cap_pos.append([p.x + (HORDE_SHIFT[0] if HORDE else 0), p.z + (HORDE_SHIFT[1] if HORDE else 0), -p.y + (HORDE_SHIFT[2] if HORDE else 0)])
             cap_nrm.append([axis.x, axis.z, -axis.y])
             cap_uv.append(uvv)
             cap_home.append(HOMES.index(home))
@@ -214,7 +226,7 @@ def dense(row_list, limit=4):
 
 
 data = {
-    'homes': HOMES,
+    'homes': [] if HORDE else HOMES,
     'skin': {'positions': positions, 'normals': normals, 'uvs': uvs, 'indices': indices, 'homes': home_ids, 'weights': dense(skin_rows)},
     'caps': {'positions': cap_pos, 'normals': cap_nrm, 'uvs': cap_uv, 'indices': cap_idx, 'homes': cap_home, 'weights': dense(cap_rows)},
 }
@@ -240,7 +252,23 @@ scene.render.image_settings.file_format = 'PNG'
 images = {i.name.split('.')[0]: i for i in bpy.data.images}
 albedo = images['albedo']
 w, h = albedo.size
-used = np.array(albedo.pixels[:]).reshape(h, w, 4)[:, :, :3].sum(axis=2) > 0.03
+used = np.zeros((h, w), bool)  # pixels covered by a UV triangle (the bake's dark margin is not "used")
+uv_data = me.uv_layers.active.data
+for poly in me.polygons:
+    pts = np.array([[uv_data[l].uv.x * w, uv_data[l].uv.y * h] for l in poly.loop_indices])
+    x0, y0 = np.floor(pts.min(axis=0)).astype(int)
+    x1, y1 = np.ceil(pts.max(axis=0)).astype(int)
+    xs, ys = np.meshgrid(np.arange(max(x0, 0), min(x1 + 1, w)) + 0.5, np.arange(max(y0, 0), min(y1 + 1, h)) + 0.5)
+    a, b, c = pts[0], pts[1], pts[2]
+    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+    if abs(d) < 1e-9:
+        continue
+    u = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
+    v = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+    inside = (u >= 0) & (v >= 0) & (u + v <= 1)
+    used[max(y0, 0):max(y0, 0) + inside.shape[0], max(x0, 0):max(x0, 0) + inside.shape[1]] |= inside
+# triangles the bake rays missed (pure black) are holes too: they take the colour of their neighbours
+used &= np.array(albedo.pixels[:]).reshape(h, w, 4)[:, :, :3].sum(axis=2) > 0.02
 for key in ('albedo', 'normal'):
     image = images[key]
     px = np.array(image.pixels[:]).reshape(h, w, 4)
