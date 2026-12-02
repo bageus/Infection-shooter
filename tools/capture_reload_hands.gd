@@ -58,11 +58,12 @@ func _capture() -> void:
 	for v in views:
 		sheets[v] = Image.create(CELL.x * TIMES.size(), CELL.y, false, Image.FORMAT_RGBA8)
 	gun.set("_magazine_ammo", 0)
+	gun.set("reload_time", 3.6) # the clip plays at 1x so every time is sampled
 	gun.call("start_reload")
 	var next := 0
 	var c: Vector3 = actor.global_position + Vector3(0, 0.35, 0)
 	var frames := 0
-	while next < TIMES.size() and frames < 300:
+	while next < TIMES.size() and frames < 700:
 		frames += 1
 		for v in views:
 			pass
