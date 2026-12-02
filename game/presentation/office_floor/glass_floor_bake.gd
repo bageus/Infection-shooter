@@ -173,8 +173,8 @@ func _tile(cell: Vector2i) -> Dictionary:
 	if _archive.has(cell):
 		var restored: Dictionary = _archive[cell]
 		restored.image = _unpack(restored.image, Image.FORMAT_RGBA8, PIXELS)
-		restored.surface_image = _unpack(restored.surface_image, Image.FORMAT_R8, PIXELS)
-		restored.relief_image = _unpack(restored.relief_image, Image.FORMAT_RGBA8, RELIEF_PIXELS)
+		restored.surface_image = _unpack(restored.surface_image, Image.FORMAT_R8, PIXELS, Color(0.6, 0, 0))
+		restored.relief_image = _unpack(restored.relief_image, Image.FORMAT_RGBA8, RELIEF_PIXELS, Color(0.5, 0.5, 0.0, 0.0))
 		for layer: Dictionary in restored.layers.values():
 			layer.image = _unpack(layer.image, Image.FORMAT_RGBA8, LAYER_PIXELS)
 		tiles[cell] = restored
@@ -194,6 +194,8 @@ func _tile(cell: Vector2i) -> Dictionary:
 
 
 func _pack(source: Image, fallback: int) -> Variant:
+	if source.is_empty():
+		return source
 	var bytes := source.save_png_to_buffer()
 	if bytes.size() <= ARCHIVE_PNG_LIMIT:
 		return bytes
@@ -202,14 +204,17 @@ func _pack(source: Image, fallback: int) -> Variant:
 	return copy
 
 
-func _unpack(stored: Variant, format: Image.Format, side: int) -> Image:
+func _unpack(stored: Variant, format: Image.Format, side: int, blank := Color.TRANSPARENT) -> Image:
 	var image := Image.new()
 	if stored is PackedByteArray:
 		image.load_png_from_buffer(stored)
 	else:
 		image = stored as Image
-		if image.get_width() != side:
+		if not image.is_empty() and image.get_width() != side:
 			image.resize(side, side, Image.INTERPOLATE_BILINEAR)
+	if image.is_empty(): # A lost archive entry becomes a blank section instead of an unusable texture.
+		image = Image.create(side, side, false, format)
+		image.fill(blank)
 	if image.get_format() != format:
 		image.convert(format)
 	return image

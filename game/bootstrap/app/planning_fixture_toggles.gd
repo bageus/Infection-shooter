@@ -56,7 +56,7 @@ func _clear_button(node_name: String, label: String, kinds: Array[String], toggl
 ## Removes the automatic fixtures of the given kinds; returns how many were removed.
 func clear(kinds: Array[String], toggle: CheckButton) -> int:
 	toggle.button_pressed = false
-	var doomed: Array = controls.objects.placed.filter(func(node: Node) -> bool:
+	var doomed: Array = controls.objects.placed.filter(func(node) -> bool:
 		return is_instance_valid(node) and node.has_meta(WALL_FIXTURES.META) and str(node.get_meta(WALL_FIXTURES.META)) in kinds)
 	_delete(doomed)
 	controls.status.text = "Удалено авто-объектов: %d. Авто-расстановка выключена." % doomed.size()
@@ -65,7 +65,7 @@ func clear(kinds: Array[String], toggle: CheckButton) -> int:
 
 ## Removes every placed lamp (darkness zones stay); returns how many were removed.
 func clear_all_lights() -> int:
-	var doomed: Array = controls.objects.placed.filter(func(node: Node) -> bool:
+	var doomed: Array = controls.objects.placed.filter(func(node) -> bool:
 		return is_instance_valid(node) and node.is_in_group("planner_lights"))
 	_delete(doomed)
 	controls.status.text = "Удалено светильников: %d." % doomed.size()
