@@ -1,15 +1,18 @@
 extends SkeletonModifier3D
-## While a Sprint_Pistol / Sprint_Uzi clip plays, the baked right wrist is rolled to the right, which turns the gun sideways,
-## and the left hand is open and loose (Vadim). The right hand is rolled back about the forearm by WRIST_FIX_DEGREES and the
-## left fingers and thumb are curled into a fist (the wrist stays as baked); the weight eases in and out so a change of clip does not snap the pose.
+## While a Sprint_Pistol / Sprint_Uzi clip plays, the baked arm swing turns the gun across the body and rolls it sideways (Vadim),
+## and the left hand is open and loose. The gun is held within GUN_LIMITS of its shooting stance (pitch, yaw, roll degrees) whatever
+## the arm does, and the left fingers and thumb are curled into a fist (the wrist stays as baked); the weight eases in and out so a
+## change of clip does not snap the pose.
 
-const WRIST_FIX_DEGREES := -35.0
+const GUN_HOLD := preload("res://game/features/player/player_gun_hold.gd")
+const GUN_LIMITS := Vector3(35.0, 20.0, 25.0)
 const FINGER_CURL_DEGREES := [-80.0, -90.0]
 const THUMB_CURL_DEGREES := [-40.0, -40.0]
 const EASE_PER_SECOND := 12.0
 
 var player: AnimationPlayer
 var _weight := 0.0
+var _gun: Node3D
 
 
 func _process_modification() -> void:
@@ -18,18 +21,20 @@ func _process_modification() -> void:
 	_weight = move_toward(_weight, wanted, EASE_PER_SECOND * get_process_delta_time())
 	if _weight <= 0.0:
 		return
-	# A bone's own axis is local Y, so a roll about the forearm is a rotation about Y in the hand's parent space.
-	_turn("RightHand", Vector3.UP, WRIST_FIX_DEGREES, true)
+	var skeleton := get_skeleton()
+	if wanted > 0.0:
+		_gun = GUN_HOLD.gun_of(skeleton, clip)
+	GUN_HOLD.steer(skeleton, skeleton.find_bone("RightHand"), _gun, GUN_LIMITS, 0.0, _weight)
 	for i in 2:
-		_turn("LeftFingers%d" % (i + 1), Vector3.RIGHT, FINGER_CURL_DEGREES[i], false)
-		_turn("LeftThumb%d" % (i + 1), Vector3.RIGHT, THUMB_CURL_DEGREES[i], false)
+		_turn("LeftFingers%d" % (i + 1), Vector3.RIGHT, FINGER_CURL_DEGREES[i])
+		_turn("LeftThumb%d" % (i + 1), Vector3.RIGHT, THUMB_CURL_DEGREES[i])
 
 
-func _turn(bone_name: String, axis: Vector3, degrees: float, in_parent_space: bool) -> void:
+func _turn(bone_name: String, axis: Vector3, degrees: float) -> void:
 	var skeleton := get_skeleton()
 	var bone := skeleton.find_bone(bone_name)
 	if bone < 0:
 		return
 	var turn := Quaternion(axis, deg_to_rad(degrees) * _weight)
 	var pose := skeleton.get_bone_pose_rotation(bone)
-	skeleton.set_bone_pose_rotation(bone, turn * pose if in_parent_space else pose * turn)
+	skeleton.set_bone_pose_rotation(bone, pose * turn)
