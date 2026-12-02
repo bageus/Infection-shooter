@@ -2,7 +2,7 @@ extends SkeletonModifier3D
 ## The baked reload clips hold the gun off the shooting stance (the pistol clip pitches it up about 11 degrees, yaws and rolls it about 15)
 ## while the left hand fetches the spare magazine (Vadim: the pistol stays turned sideways and points up). While Reload_Pistol / Reload_Uzi
 ## plays, the gun is held exactly in its stance (see player_gun_hold.gd), and between the grab (spare magazine appears, GRAB_START) and
-## the insert (INSERT_TIME) it is turned TURN_DEGREES to the character's right, then eases back to straight as the left hand is at the grip.
+## the insert (INSERT_TIME) the whole arm swings TURN_DEGREES to the character's right, then eases back to straight as the left hand is at the grip.
 ## The baked clip also brings the left hand up through the slide on its way to the grip (Vadim): the left wrist is kept at or below its
 ## stance height (LEFT_CEILING relative to the right wrist), lowering only (a hand that is lower stays exactly as baked), with
 ## no move forward; the arm is solved as a two-bone chain.
@@ -12,6 +12,8 @@ const HOLD_IN := Vector2(0.1, 0.5)
 const HOLD_OUT := Vector2(2.9, 3.3)
 ## Yaw of the gun at the grab, to the character's right (a negative yaw in the body frame, where +X is its left).
 const TURN_DEGREES := 10.0
+## The wrist may bend this many degrees more than the baked clip bends it (the pistol clip bends it 31, the stance 16): the forearm stays as baked, a wrist bent further looks broken (Vadim).
+const MAX_EXTRA_BEND := 7.0
 const GRAB_START := 1.5
 const GRAB_END := 2.3
 const INSERT_TIME := 2.8
@@ -44,7 +46,8 @@ func _process_modification() -> void:
 	if wanted:
 		_gun = GUN_HOLD.gun_of(skeleton, clip)
 	_lower_left_wrist(skeleton, hand)
-	GUN_HOLD.steer(skeleton, hand, _gun, Vector3.ZERO, -TURN_DEGREES * turn, hold * _weight)
+	GUN_HOLD.steer(skeleton, hand, _gun, Vector3.ZERO, 0.0, hold * _weight, MAX_EXTRA_BEND)
+	GUN_HOLD.swing_arm(skeleton, skeleton.find_bone("RightArm"), -TURN_DEGREES * turn * _weight)
 
 
 func _lower_left_wrist(skeleton: Skeleton3D, right_hand: int) -> void:

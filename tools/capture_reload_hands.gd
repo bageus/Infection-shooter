@@ -32,7 +32,7 @@ func _capture() -> void:
 	light.rotation_degrees = Vector3(-50, 30, 0)
 	root.add_child(light)
 	var cam := Camera3D.new()
-	cam.fov = 14
+	cam.fov = float(args[3]) if args.size() > 3 else 14.0
 	root.add_child(cam)
 	cam.current = true
 	await process_frame

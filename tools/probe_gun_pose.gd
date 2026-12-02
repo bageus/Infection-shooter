@@ -8,6 +8,7 @@ const PLAYER := preload("res://game/features/player/public/player.tscn")
 var _sk: Skeleton3D
 var _gun: Node3D
 var pose := Vector3.ZERO
+var bend := 0.0
 
 
 func _init() -> void:
@@ -26,6 +27,10 @@ func _measure() -> void:
 	if barrel.z < 0.0:
 		barrel = -barrel
 		roll = -roll
+	var forearm := _sk.get_bone_global_pose(_sk.find_bone("RightForeArm")).basis.orthonormalized()
+	var q := (forearm.inverse() * _sk.get_bone_global_pose(_sk.find_bone("RightHand")).basis.orthonormalized()).get_rotation_quaternion()
+	var twist := Quaternion(0.0, q.y, 0.0, q.w).normalized()
+	bend = rad_to_deg((q * twist.inverse()).get_angle())
 	pose = Vector3(-rad_to_deg(atan2(barrel.x, barrel.z)), rad_to_deg(asin(clampf(barrel.y, -1.0, 1.0))), roll)
 
 
@@ -52,7 +57,7 @@ func _run() -> void:
 		var frames := int(ap.get_animation(c[0]).length * 60.0) if not String(c[0]).begins_with("Idle") else 12
 		for i in frames:
 			await physics_frame
-			if i % 18 == 0:
-				line.append("%.1f:y%+.0f p%+.0f r%+.0f" % [ap.current_animation_position, pose.x, pose.y, pose.z])
+			if i % 12 == 0:
+				line.append("%.1f:y%+.0f p%+.0f r%+.0f bend%.0f" % [ap.current_animation_position, pose.x, pose.y, pose.z, bend])
 		print("GUNPOSE %s mod=%s | %s" % [c[0], c[2] if c[1] != "" else "-", " | ".join(line)])
 	quit()
