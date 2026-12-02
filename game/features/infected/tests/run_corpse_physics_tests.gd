@@ -57,7 +57,7 @@ func _settle(scene: PackedScene, size: Vector3, pose: String) -> void:
 	await process_frame
 	skeleton.skeleton_updated.disconnect(capture_pose)
 	_check(Vector3(sample["scale"]).is_equal_approx(authored_scale), "Physics preserves authored model scale: " + corpse.name)
-	_check(AABB(sample["bounds"]).position.y >= -.04, "Visible corpse skin remains above floor: " + corpse.name)
+	_check(AABB(sample["bounds"]).position.y >= -.02, "Visible corpse skin remains above floor: " + corpse.name)
 	_check(AABB(sample["bounds"]).position.y < .3, "Corpse rests against floor: " + corpse.name)
 	if scene == HUNGER:
 		var thigh := simulation.get_node("Physics_L_Thigh") as PhysicalBone3D

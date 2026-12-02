@@ -5,6 +5,8 @@ var skeleton: Skeleton3D
 var _bones: Dictionary = {}
 var _parts: Node
 var _guard: Node
+## Extra capsule radius (bone units) so lying skin stays above the floor.
+const SKIN_CLEARANCE := 0.03
 const HUMANOID_SKIN_MARGIN := 1.25
 const HORDE_MAX_RADIUS := 0.6
 const LEG_SETTLE := preload("res://game/features/infected/leg_settle.gd")
@@ -104,7 +106,7 @@ func _build(segment: Dictionary) -> PhysicalBone3D:
 		radius = minf(radius, maxf(axis.length() * .5 + .02, .1) * HUMANOID_SKIN_MARGIN)
 	else:
 		radius = minf(radius, HORDE_MAX_RADIUS) # the full-detail dome would give the core capsules a metre of radius and hold the corpse off the floor
-	radius = clampf(radius, .03, 1.0)
+	radius = clampf(radius + SKIN_CLEARANCE, .03, 1.0) # the skin dips a few cm below the measured capsule, so the corpse rests a little high
 	var capsule := CapsuleShape3D.new()
 	var world_bone := skeleton.global_transform * skeleton.get_bone_global_pose(index)
 	var world_radius := radius * world_bone.basis.get_scale().abs()[world_bone.basis.get_scale().abs().max_axis_index()]
