@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	seed(11) # enemy pose and blood marks are random; a fixed seed keeps the shot on one hitbox layout
 	stage = Node3D.new()
 	root.add_child(stage)
 	floor_body = _surface(Vector3(0, -0.1, 0), Vector3(20, 0.2, 20))
