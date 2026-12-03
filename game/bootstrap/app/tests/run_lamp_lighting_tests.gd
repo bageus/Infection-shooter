@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_budget()
 	_test_pools()
 	_test_budget_fade()
+	await _test_pool_walls()
 	await _test_view_rule()
 	await _test_wall_shadows()
 	await _test_desk_lamp()
@@ -245,6 +246,28 @@ func _test_pools() -> void:
 	for lamp in lamps:
 		lamp.free()
 	camera.free()
+	controller.free()
+
+
+func _test_pool_walls() -> void:
+	var controller := LIGHTING.new()
+	root.add_child(controller)
+	var lamp := _lamp("point", Vector3(8.0, 3.0, 0.0))
+	await process_frame
+	_check(not controller.call("_wall_between", lamp, Vector3.ZERO), "A pool with a clear line to the focus stays")
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.2, 6.0, 6.0)
+	shape.shape = box
+	wall.add_child(shape)
+	root.add_child(wall)
+	wall.position = Vector3(4.0, 3.0, 0.0)
+	await physics_frame
+	await physics_frame
+	_check(controller.call("_wall_between", lamp, Vector3.ZERO), "A wall between the lamp and the focus drops its pool")
+	wall.free()
+	lamp.free()
 	controller.free()
 
 
