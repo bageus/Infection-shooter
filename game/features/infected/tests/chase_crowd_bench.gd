@@ -121,6 +121,11 @@ func _step() -> void:
 
 func _report() -> void:
 	physics_frame.disconnect(_step)
+	var parts: Array = []
+	for key in PhysicsCost.by_script:
+		parts.append("%s=%.2f" % [key, float(PhysicsCost.by_script[key]) / maxi(1, tick) / 1000.0])
+	parts.sort()
+	print("PARTS ms/step: ", " ".join(parts))
 	var starts := 0
 	var restarts := 0
 	var finishes := 0

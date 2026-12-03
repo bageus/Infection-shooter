@@ -57,7 +57,7 @@ static func run(e, delta: float) -> void:
 	var period: int = 12 if far else (4 if lazy else (2 if capped else 1))  # a lazy enemy ticks every Nth frame, clocks advance N frames
 	if (lazy or capped) and physics_frame % period != e._lod_frame_offset % period:
 		if capped:
-			CROWD.spread(e, e.collision_shape) # keeps the spacing grid complete on the frames it skips
+			CROWD.spread(e, e.collision_shape, true) # keeps the spacing grid complete on the frames it skips
 		return
 	var step: float = delta * period
 
