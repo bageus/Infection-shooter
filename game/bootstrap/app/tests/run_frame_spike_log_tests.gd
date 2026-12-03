@@ -28,7 +28,7 @@ func _initialize() -> void:
 	log.probe_mode = 3
 	log.tick(0.016, self)
 	log.tick(1.0, self)
-	_check(FileAccess.get_file_as_string(log._path).contains("# avg t=") and FileAccess.get_file_as_string(log._path).contains("probe=3 frames="), "Every frame counts toward a one-line average per second, tagged with the probe mode")
+	_check(FileAccess.get_file_as_string(log._path).contains("# avg t=") and FileAccess.get_file_as_string(log._path).contains("probe=3 scale="), "Every frame counts toward a one-line average per second, tagged with the probe mode")
 	_check(FileAccess.get_file_as_string(log._path).contains(" hz=") and FileAccess.get_file_as_string(log._path).contains(" steps="), "The average line carries the physics rate and the physics steps per frame")
 	_check(FileAccess.get_file_as_string(log._path).contains(" tiers=") and FileAccess.get_file_as_string(log._path).contains(" alert_tiers="), "The average line counts enemies by simulation tier")
 	await process_frame # nodes added to the root before the first frame are not in the tree yet
