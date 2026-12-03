@@ -2,7 +2,7 @@ extends SceneTree
 ## Contact sheet of the sprint: a row per weapon, frames along the cycle, seen from the side and from above.
 ##
 ##   xvfb-run -a godot --path . --rendering-method gl_compatibility \
-##     --script res://tools/capture_sprint.gd -- <out.png> [side|top|front|threeq]
+##     --script res://tools/capture_sprint.gd -- <out.png> [side|top|front|threeq] [weapon] [size] [off]
 const PLAYER := preload("res://game/features/player/public/player.tscn")
 const SPRINT := preload("res://game/features/player/player_sprint.gd")
 const CELL := Vector2i(360, 520)
@@ -12,6 +12,7 @@ const FRAMES := 5
 const VIEWS := {"top": Vector3(0.001, 1, 0.35), "side": Vector3(1, 0.2, 0), "front": Vector3(0, 0.3, -1), "threeq": Vector3(0.8, 0.5, 0.6), "left": Vector3(-1, 0.2, 0), "frontleft": Vector3(-0.8, 0.3, -0.8)}
 var _out := "/tmp/sprint.png"
 var _view := "side"
+var _hands_off := false
 var _actor: Node3D
 
 
@@ -25,6 +26,7 @@ func _initialize() -> void:
 		WEAPONS = [int(args[2])]
 	if args.size() > 3:
 		_size = float(args[3])
+	_hands_off = args.size() > 4 and args[4] == "off" # without the RunHands modifier: the baked arms
 	call_deferred("_capture")
 
 
@@ -74,6 +76,9 @@ func _capture() -> void:
 		_actor.velocity = Vector3(0, 0, -8.1)
 		for i in 14:
 			await _tick()
+		var hands := _actor.find_child("RunHands", true, false)
+		if _hands_off and hands != null:
+			hands.set("active", false)
 		print("weapon ", index, " sprinting ", _actor.call("is_sprinting"), " clip ", _actor.get_node("AnimationDriver").animation_player.current_animation)
 		var center := _actor.global_position + Vector3(0, 0.2 if _size > 2.0 else 0.0, 0)
 		for col in FRAMES:
