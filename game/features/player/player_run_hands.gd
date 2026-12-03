@@ -1,21 +1,18 @@
 extends SkeletonModifier3D
-## While a Sprint_Pistol / Sprint_Uzi clip plays, the baked arm swing turns the gun across the body and rolls it sideways (Vadim),
-## and the left hand is open and loose. The gun is held within GUN_LIMITS of its shooting stance (pitch, yaw, roll degrees) whatever
-## the arm does, and the left fingers and thumb are curled into a fist (the wrist stays as baked); the weight eases in and out so a
-## change of clip does not snap the pose.
+## While a Sprint_Pistol / Sprint_Uzi clip plays, the baked right wrist is rolled to the right about the forearm (it sits 80-99 degrees
+## from the forearm's axis frame, the shooting stance 72), which turns the gun sideways, and the left hand is open and loose (Vadim).
+## The right hand is rolled back about the forearm by WRIST_FIX_DEGREES, to about the stance's roll: more than that, which an earlier
+## version did (-35 and a gun steering on top, 40-55 degrees), twists the forearm and elbow skin and looks screwed up (Vadim).
+## The left fingers and thumb are curled into a fist (the wrist stays as baked); the weight eases in and out so a change of clip does
+## not snap the pose.
 
-const GUN_HOLD := preload("res://game/features/player/player_gun_hold.gd")
-const GUN_LIMITS := Vector3(35.0, 20.0, 25.0)
-const MAX_CHANGE := 8.0
-## The wrist roll about the forearm that turned the gun sideways in the baked swing, which Vadim accepted as the base of the hand pose.
-const WRIST_FIX_DEGREES := -35.0
+const WRIST_FIX_DEGREES := -20.0
 const FINGER_CURL_DEGREES := [-80.0, -90.0]
 const THUMB_CURL_DEGREES := [-40.0, -40.0]
 const EASE_PER_SECOND := 12.0
 
 var player: AnimationPlayer
 var _weight := 0.0
-var _gun: Node3D
 
 
 func _process_modification() -> void:
@@ -25,12 +22,9 @@ func _process_modification() -> void:
 	if _weight <= 0.0:
 		return
 	var skeleton := get_skeleton()
-	if wanted > 0.0:
-		_gun = GUN_HOLD.gun_of(skeleton, clip)
-	# A bone's own axis is local Y, so a roll about the forearm is a rotation about Y in the hand's parent space.
 	var hand := skeleton.find_bone("RightHand")
+	# A bone's own axis is local Y, so a roll about the forearm is a rotation about Y in the hand's parent space.
 	skeleton.set_bone_pose_rotation(hand, Quaternion(Vector3.UP, deg_to_rad(WRIST_FIX_DEGREES) * _weight) * skeleton.get_bone_pose_rotation(hand))
-	GUN_HOLD.steer(skeleton, hand, _gun, GUN_LIMITS, 0.0, _weight, MAX_CHANGE)
 	for i in 2:
 		_turn("LeftFingers%d" % (i + 1), Vector3.RIGHT, FINGER_CURL_DEGREES[i])
 		_turn("LeftThumb%d" % (i + 1), Vector3.RIGHT, THUMB_CURL_DEGREES[i])

@@ -9,6 +9,7 @@ var _left_height := 0.0
 var _right_height := 0.0
 var _pose := Vector3.ZERO # yaw (+ right), pitch (+ up), roll degrees of the gun against its stance
 var _bend := 0.0 # degrees the right hand leans away from its forearm
+var _twist := 0.0 # degrees the right hand is rolled about its forearm (the stance holds it at 72)
 var failures := 0
 
 
@@ -25,6 +26,7 @@ func _measure() -> void:
 	var forearm := _skeleton.get_bone_global_pose(_skeleton.find_bone("RightForeArm")).basis.orthonormalized()
 	var q := (forearm.inverse() * _skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand")).basis.orthonormalized()).get_rotation_quaternion()
 	_bend = rad_to_deg((q * Quaternion(0.0, q.y, 0.0, q.w).normalized().inverse()).get_angle())
+	_twist = fposmod(rad_to_deg(2.0 * atan2(q.y, q.w)) + 180.0, 360.0) - 180.0
 	_left_height = _skeleton.get_bone_global_pose(_skeleton.find_bone("LeftHand")).origin.y
 	_right_height = _skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand")).origin.y
 
@@ -68,10 +70,13 @@ func _run() -> void:
 		animations.speed_scale = 1.0
 		animations.play("Sprint_" + gun, 0.0)
 		var worst_run_bend := 0.0
+		var twist_off := 0.0
 		for i in 90:
 			await physics_frame
 			if i > 20 and animations.is_playing():
 				worst_run_bend = maxf(worst_run_bend, _bend)
+				twist_off = maxf(twist_off, absf(_twist - 72.0))
+		_check(twist_off < 25.0, "%s sprint keeps the right wrist rolled like the stance, no twisted forearm (off by up to %.0f degrees, the clip 27)" % [gun, twist_off])
 		_check(worst_run_bend < 35.0, "%s sprint does not break the right wrist (bends it %.0f degrees)" % [gun, worst_run_bend])
 		_skeleton.skeleton_updated.disconnect(_measure)
 	print("Hand gun hold tests: %d failures" % failures)
