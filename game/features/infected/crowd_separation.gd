@@ -30,14 +30,14 @@ static func body_radius(shape_node: CollisionShape3D, scale: float) -> float:
 
 ## Registers `who` for this frame and returns the horizontal velocity that moves it
 ## out of its neighbours (zero when nobody is within two body radii).
-static func spread(who: Node3D, shape_node: CollisionShape3D) -> Vector3:
+static func spread(who: Node3D, shape_node: CollisionShape3D, register_only: bool = false) -> Vector3:
 	var started := Time.get_ticks_usec()
-	var result := _spread(who, shape_node)
+	var result := _spread(who, shape_node, register_only)
 	PhysicsCost.add(&"capsule_crowd", Time.get_ticks_usec() - started)
 	return result
 
 
-static func _spread(who: Node3D, shape_node: CollisionShape3D) -> Vector3:
+static func _spread(who: Node3D, shape_node: CollisionShape3D, register_only: bool) -> Vector3:
 	if who is CollisionObject3D:
 		(who as CollisionObject3D).set_collision_mask_value(INFECTED_LAYER, false)
 	var frame := Engine.get_physics_frames()
@@ -65,7 +65,7 @@ static func _spread(who: Node3D, shape_node: CollisionShape3D) -> Vector3:
 	var registered_ids: PackedInt64Array = current.ids.get(cell, PackedInt64Array())
 	registered_ids.append(self_id)
 	current.ids[cell] = registered_ids
-	if previous == null: return Vector3.ZERO
+	if previous == null or register_only: return Vector3.ZERO # register_only: the enemy skips this frame and only keeps the grid complete
 	var width := 2.0 * body_radius(shape_node, who.global_basis.x.length())
 	var push := Vector3.ZERO
 	var width_sq := width * width
