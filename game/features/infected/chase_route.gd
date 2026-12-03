@@ -187,6 +187,13 @@ func cancel_search() -> void:
 
 
 func step_search(deadline_usec: int, max_expansions: int = 4) -> bool:
+	var started := Time.get_ticks_usec()
+	var done := _step_search(deadline_usec, max_expansions)
+	PhysicsCost.add(&"route_astar", Time.get_ticks_usec() - started)
+	return done
+
+
+func _step_search(deadline_usec: int, max_expansions: int) -> bool:
 	probes_last_slice = 0
 	expansions_last_slice = 0
 	if _search_state.is_empty():
@@ -258,6 +265,7 @@ func clear_segment(from: Vector3, to: Vector3) -> bool:
 	var key := [from, to, _radius]
 	if _clearance_cache.has(key):
 		return _clearance_cache[key]
+	var started := Time.get_ticks_usec()
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _shape
 	query.transform.origin = from
@@ -266,6 +274,7 @@ func clear_segment(from: Vector3, to: Vector3) -> bool:
 	query.exclude = _excluded
 	query.margin = .02
 	var motion := _space.cast_motion(query)
+	PhysicsCost.add(&"route_cast", Time.get_ticks_usec() - started)
 	probes_last_slice += 1
 	var clear := not motion.is_empty() and motion[0] >= .999
 	_clearance_cache[key] = clear
