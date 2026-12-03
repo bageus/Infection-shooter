@@ -44,6 +44,9 @@ const LEAVE_MARGIN := 9.0
 const POOL_RADIUS := 2.5
 const POOL_STRENGTH := 0.5
 const POOL_HEIGHT := 0.03
+## Pools nearer to the focus than this always show; farther ones need no wall (physics layer 1) in the line to the focus.
+const POOL_WALL_CHECK_MIN := 4.0
+const POOL_WALL_MASK := 1
 var _pool: MultiMeshInstance3D
 var _pool_lamps: Array[Node] = []
 var shadows_allowed := true
@@ -209,6 +212,10 @@ func refresh_light_budget(capture_inputs: bool = true) -> void:
 			if not frustum.is_empty() and not sphere_in_view(frustum, at, reach + margin) or not _is_wanted(lamp):
 				lamp.call("set_budget_lit", false, false)
 				continue
+			# A lamp under a fog cover shows no light or pool on the floor the player cannot see.
+			if camera != null and _under_fog(camera.global_position, at):
+				lamp.call("set_budget_lit", false, false)
+				continue
 			near_view[id] = true
 			var seen := frustum.is_empty() or sphere_in_view(frustum, at, reach)
 			if seen:
@@ -232,7 +239,7 @@ func refresh_light_budget(capture_inputs: bool = true) -> void:
 			# A lamp still fading in keeps its pool, which fades out as its light fades in.
 			if entry.seen and _fade_of(lamp) < 1.0:
 				unlit.append(lamp)
-		elif entry.seen:
+		elif entry.seen and not _wall_between(lamp, focus):
 			unlit.append(lamp)
 		if shadow:
 			shadowed += cost
@@ -248,6 +255,24 @@ func refresh_light_budget(capture_inputs: bool = true) -> void:
 		_cached_view = _view_state(camera)
 		_remember_inputs(lamps)
 	_update_pools(unlit)
+
+
+## True when a darkness zone's cover hides the floor under the lamp from the camera.
+func _under_fog(from: Vector3, lamp_at: Vector3) -> bool:
+	var floor_point := Vector3(lamp_at.x, 0.0, lamp_at.z)
+	for zone in get_tree().get_nodes_in_group("darkness_zone"):
+		if zone.has_method("blocks_view") and zone.call("blocks_view", from, floor_point):
+			return true
+	return false
+
+
+## A flat pool is no light, so walls cannot stop it; drop it when a wall stands between its lamp and the view focus.
+func _wall_between(lamp: Node, focus: Vector3) -> bool:
+	var node := lamp as Node3D
+	if node == null or not node.is_inside_tree() or node.global_position.distance_to(focus) < POOL_WALL_CHECK_MIN:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(node.global_position, focus + Vector3.UP * 0.5, POOL_WALL_MASK)
+	return not node.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Lamp's fade-in share (0 dark, 1 fully lit); lamps without a fade count as dark.
