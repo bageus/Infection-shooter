@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 
 const GUN_HOLD := preload("res://game/features/player/player_gun_hold.gd")
 const GUN_LIMITS := Vector3(35.0, 20.0, 25.0)
-const MAX_EXTRA_BEND := 8.0
+const MAX_CHANGE := 8.0
 ## The wrist roll about the forearm that turned the gun sideways in the baked swing, which Vadim accepted as the base of the hand pose.
 const WRIST_FIX_DEGREES := -35.0
 const FINGER_CURL_DEGREES := [-80.0, -90.0]
@@ -30,7 +30,7 @@ func _process_modification() -> void:
 	# A bone's own axis is local Y, so a roll about the forearm is a rotation about Y in the hand's parent space.
 	var hand := skeleton.find_bone("RightHand")
 	skeleton.set_bone_pose_rotation(hand, Quaternion(Vector3.UP, deg_to_rad(WRIST_FIX_DEGREES) * _weight) * skeleton.get_bone_pose_rotation(hand))
-	GUN_HOLD.steer(skeleton, hand, _gun, GUN_LIMITS, 0.0, _weight, MAX_EXTRA_BEND)
+	GUN_HOLD.steer(skeleton, hand, _gun, GUN_LIMITS, 0.0, _weight, MAX_CHANGE)
 	for i in 2:
 		_turn("LeftFingers%d" % (i + 1), Vector3.RIGHT, FINGER_CURL_DEGREES[i])
 		_turn("LeftThumb%d" % (i + 1), Vector3.RIGHT, THUMB_CURL_DEGREES[i])

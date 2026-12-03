@@ -12,8 +12,8 @@ const HOLD_IN := Vector2(0.1, 0.5)
 const HOLD_OUT := Vector2(2.9, 3.3)
 ## Yaw of the gun at the grab, to the character's right (a negative yaw in the body frame, where +X is its left).
 const TURN_DEGREES := 10.0
-## The wrist may bend this many degrees more than the baked clip bends it (the pistol clip bends it 31, the stance 16): the forearm stays as baked, a wrist bent further looks broken (Vadim).
-const MAX_EXTRA_BEND := 7.0
+## The hand turns at most this many degrees away from the baked clip (it holds the gun 15 degrees off the stance): more twists the skin of the forearm and elbow (Vadim).
+const MAX_CHANGE := 6.0
 const GRAB_START := 1.5
 const GRAB_END := 2.3
 const INSERT_TIME := 2.8
@@ -46,7 +46,7 @@ func _process_modification() -> void:
 	if wanted:
 		_gun = GUN_HOLD.gun_of(skeleton, clip)
 	_lower_left_wrist(skeleton, hand)
-	GUN_HOLD.steer(skeleton, hand, _gun, Vector3.ZERO, 0.0, hold * _weight, MAX_EXTRA_BEND)
+	GUN_HOLD.steer(skeleton, hand, _gun, Vector3.ZERO, 0.0, hold * _weight, MAX_CHANGE)
 	GUN_HOLD.swing_arm(skeleton, skeleton.find_bone("RightArm"), -TURN_DEGREES * turn * _weight)
 
 

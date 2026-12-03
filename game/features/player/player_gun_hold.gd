@@ -8,9 +8,10 @@ const STANCE := Basis(Vector3.UP, -PI * 0.5)
 
 
 ## `limits` is (pitch, yaw, roll) in degrees the gun may differ from the stance, `extra_yaw` degrees on top (positive swings it to the
-## character's left, negative to its right), `weight` 0..1 blends from the baked pose. The wrist may bend at most `extra_bend` degrees more
-## than the clip bends it: the forearm stays as baked, so a gun held straight too far from where the clip points it breaks the wrist.
-static func steer(skeleton: Skeleton3D, hand: int, gun: Node3D, limits: Vector3, extra_yaw: float, weight: float, extra_bend: float) -> void:
+## character's left, negative to its right), `weight` 0..1 blends from the baked pose. The hand turns at most `max_change` degrees away
+## from the pose the clip gave it: the forearm stays as baked, and a hand turned further bends the wrist and twists the skin of the
+## forearm and elbow, which looks broken (Vadim).
+static func steer(skeleton: Skeleton3D, hand: int, gun: Node3D, limits: Vector3, extra_yaw: float, weight: float, max_change: float) -> void:
 	# A gun the clip hides is scaled to nothing; there is no orientation to steer.
 	if gun == null or weight <= 0.0 or gun.transform.basis.get_scale().x < 0.01:
 		return
@@ -24,23 +25,12 @@ static func steer(skeleton: Skeleton3D, hand: int, gun: Node3D, limits: Vector3,
 	var target := Basis.from_euler(wanted, EULER_ORDER_YXZ) * STANCE * local.inverse()
 	var baked := hand_basis.get_rotation_quaternion()
 	var goal := target.get_rotation_quaternion()
-	var parent_basis := skeleton.get_bone_global_pose(skeleton.get_bone_parent(hand)).basis.orthonormalized()
-	var limit := _bend(parent_basis, baked) + extra_bend
 	var share := weight
-	for step in 8:
-		if _bend(parent_basis, baked.slerp(goal, share)) <= limit:
-			break
-		share *= 0.7
+	var needed := rad_to_deg(baked.angle_to(goal))
+	if needed > 0.001:
+		share = minf(weight, max_change / needed)
+	var parent_basis := skeleton.get_bone_global_pose(skeleton.get_bone_parent(hand)).basis.orthonormalized()
 	skeleton.set_bone_pose_rotation(hand, (parent_basis.inverse() * Basis(baked.slerp(goal, share))).get_rotation_quaternion())
-
-
-## Degrees the hand leans away from the forearm's own axis (local Y), the roll about that axis left out.
-static func _bend(parent_basis: Basis, hand: Quaternion) -> float:
-	var local := (parent_basis.inverse() * Basis(hand)).get_rotation_quaternion()
-	var twist := Quaternion(0.0, local.y, 0.0, local.w)
-	if twist.length_squared() < 0.000001:
-		return rad_to_deg(local.get_angle())
-	return rad_to_deg((local * twist.normalized().inverse()).get_angle())
 
 
 ## The gun node the clip names ("Sprint_Pistol" -> Weapon_Pistol), or null.

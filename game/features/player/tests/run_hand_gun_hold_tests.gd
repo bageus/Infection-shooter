@@ -61,10 +61,10 @@ func _run() -> void:
 				highest_left = maxf(highest_left, _left_height - _right_height)
 			if time > 2.3 and time < 2.9:
 				turned = maxf(turned, _pose.x)
-		_check(worst_stance < 10.0, "%s reload holds the gun near its stance (off by %.1f degrees)" % [gun, worst_stance])
+		_check(worst_stance < 14.0, "%s reload holds the gun near its stance (off by %.1f degrees)" % [gun, worst_stance])
 		_check(turned - before_turn > 7.0 and turned - before_turn < 14.0, "%s reload swings the gun to the character's right at the grab (%.1f degrees)" % [gun, turned - before_turn])
 		_check(highest_left < -0.04, "%s reload keeps the left wrist under the right (%.3f m)" % [gun, highest_left])
-		_check(worst_bend < 43.0, "%s reload does not break the right wrist (bends it %.0f degrees, the clip %d)" % [gun, worst_bend, 31 if gun == "Pistol" else 24])
+		_check(worst_bend < (31.0 if gun == "Pistol" else 24.0) + 12.0, "%s reload does not break the right wrist (bends it %.0f degrees, the clip %d)" % [gun, worst_bend, 31 if gun == "Pistol" else 24])
 		animations.speed_scale = 1.0
 		animations.play("Sprint_" + gun, 0.0)
 		var worst_run_bend := 0.0
